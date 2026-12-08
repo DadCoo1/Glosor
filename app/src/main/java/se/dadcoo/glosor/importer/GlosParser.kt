@@ -26,6 +26,22 @@ object GlosParser {
         .replace(Regex("[ ]{2,}"), "  ")
         .trim()
 
+    /** Skräp från skärmdumpar: klockslag, webbadresser, datum, sidnummer, menyrader. */
+    private val junk = listOf(
+        Regex("(?i)https?://|www\\.|\\.(se|eu|com|net|org|nu)\\b"),
+        Regex("^\\s*\\d{1,2}[:.]\\d{2}\\b"),
+        Regex("\\b\\d{4}-\\d{2}-\\d{2}\\b"),
+        Regex("^\\s*\\d+\\s*/\\s*\\d+\\s*$"),
+        Regex("(?i)utskrivbar|övning från|skriv ut|sida \\d"),
+    )
+
+    private fun isJunk(s: String): Boolean {
+        if (junk.any { it.containsMatchIn(s) }) return true
+        val letters = s.count { it.isLetter() }
+        val other = s.count { !it.isLetter() && !it.isWhitespace() && it !in "'’-,.()/!?" }
+        return letters < 2 || other > letters
+    }
+
     fun parse(raw: List<String>): Result {
         val pairs = mutableListOf<Pair>()
         val unpaired = mutableListOf<String>()
@@ -33,6 +49,7 @@ object GlosParser {
             val line = clean(r)
             if (line.length < 2) continue
             if (line.all { !it.isLetter() }) continue
+            if (isJunk(line)) continue
             var parts: List<String>? = null
             for (sep in separators) {
                 val p = line.split(sep).map { it.trim() }.filter { it.isNotEmpty() }
@@ -43,6 +60,7 @@ object GlosParser {
                 unpaired += line
             } else {
                 if (headerWords.containsMatchIn(parts[0]) && parts.size == 2 && parts[1].any { it.isDigit() }) continue
+                if (isJunk(parts[0]) || isJunk(parts[1])) continue
                 pairs += Pair(parts[0], parts[1], parts.drop(2).joinToString(" "))
             }
         }
