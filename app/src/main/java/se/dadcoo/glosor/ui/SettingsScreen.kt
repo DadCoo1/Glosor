@@ -155,7 +155,7 @@ fun SettingsScreen(speaker: se.dadcoo.glosor.audio.Speaker, onBack: () -> Unit) 
                             TextButton(onClick = { speaker.speak(when (code) { "eng" -> "adventure"; "deu" -> "Abenteuer"; "fra" -> "aventure"; else -> "aventura" }, code) }) { Text("Testa") }
                         }
                     }
-                    Text("Saknas en röst: installera talsyntes och röstdata. På GrapheneOS fungerar t.ex. RHVoice, som laddar ner rösterna en gång och sedan fungerar offline.",
+                    Text("Saknas en röst: på vanlig Android (t.ex. Pixel) finns Googles talsyntes – tryck Installera röst och ladda ner språket, sedan fungerar det offline. På GrapheneOS fungerar t.ex. RHVoice.",
                         fontSize = 12.sp, color = Palette.Pencil)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
