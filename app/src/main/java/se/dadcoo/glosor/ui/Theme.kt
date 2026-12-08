@@ -25,6 +25,10 @@ object Palette {
     val Ink = Color(0xFF0B2E4A)
     val Pencil = Color(0xFF587085)
 
+    // Franskt genus
+    val Masc = Color(0xFF1E6FA8)
+    val Fem = Color(0xFFC2185B)
+
     // Gloskortens högar (text/accent)
     val Kan = Color(0xFF1E7A45)
     val Osaker = Color(0xFF9A6400)

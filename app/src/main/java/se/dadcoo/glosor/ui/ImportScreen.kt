@@ -100,7 +100,7 @@ fun ImportScreen(
     val focusManager = LocalFocusManager.current
     val existing = remember { existingDeckId?.let { repo.deck(it) } }
 
-    var lang by remember { mutableStateOf(existing?.lang ?: "eng") }
+    var lang by remember { mutableStateOf(existing?.lang ?: repo.state.value.settings.lastLang) }
     var loading by remember { mutableStateOf(uris.isNotEmpty()) }
     var progress by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -283,6 +283,7 @@ fun ImportScreen(
                     // Förklaringar, exempelmeningar och synonymer ur den inbyggda ordboken
                     val deck = try { withContext(Dispatchers.Default) { Dictionary.enrich(ctx, base) } } catch (e: Throwable) { base }
                     repo.upsertDeck(deck)
+                    repo.updateSettings { it.copy(lastLang = lang) }
                     onSaved(deck.id, existing == null)
                 }
             }

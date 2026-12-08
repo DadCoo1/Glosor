@@ -2,6 +2,7 @@ package se.dadcoo.glosor.learn
 
 import se.dadcoo.glosor.data.AppData
 import se.dadcoo.glosor.data.Checkpoint
+import se.dadcoo.glosor.data.Dictionary
 import se.dadcoo.glosor.data.Deck
 import se.dadcoo.glosor.data.Direction
 import se.dadcoo.glosor.data.Settings
@@ -108,6 +109,8 @@ sealed interface Step {
     /** Lucktext: fyll i ordet i en mening (djupförståelse). */
     data class Cloze(override val deckId: String, override val wordId: String, val sentence: String,
                      override val phase: String = "I ett sammanhang") : Step
+    /** Franska: le eller la? (genus) */
+    data class Gender(override val deckId: String, override val wordId: String, override val phase: String = "Le eller la?") : Step
     data class Sentence(override val deckId: String, override val wordId: String, override val phase: String = "Egen mening") : Step
 }
 
@@ -126,8 +129,9 @@ object SessionBuilder {
     fun clozeSplit(sentence: String, term: String): Triple<String, String, String>? {
         val base = term.split('/', ',', ';').first().trim().lowercase()
             .removePrefix("to ").removePrefix("a ").removePrefix("an ").removePrefix("the ").trim()
+            .let { b -> Dictionary.frArticle(b)?.let { art -> b.removePrefix(art).trim() } ?: b }
         if (base.length < 2) return null
-        val m = Regex("(?i)\\b" + Regex.escape(base) + "[a-z]{0,3}\\b").find(sentence) ?: return null
+        val m = Regex("(?i)(?<!\\p{L})" + Regex.escape(base) + "\\p{L}{0,3}(?!\\p{L})").find(sentence) ?: return null
         return Triple(sentence.substring(0, m.range.first), m.value, sentence.substring(m.range.last + 1))
     }
 
@@ -151,6 +155,8 @@ object SessionBuilder {
                 .forEach { (w, sent) -> steps += Step.Cloze(d.id, w.id, sent) }
             ws.filter { it.missing(Checkpoint.MENING) }.sortedByDescending { weakness(it) }.take(sentence)
                 .forEach { steps += Step.Sentence(d.id, it.id) }
+            if (d.lang == "fra") ws.filter { it.gender == "m" || it.gender == "f" }.sortedBy { it.genderOk }.take(maxOf(3, pron + 1))
+                .shuffled().forEach { steps += Step.Gender(d.id, it.id) }
         }
 
         when (kind) {

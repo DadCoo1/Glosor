@@ -17,6 +17,12 @@ Byggd på inlärningsprinciperna: aktiv återkallning, intervallrepetition, dubb
 - **Synonymläge (av/på):** visar och tränar synonymer och godtar synonymer när man skriver (inte i glosförhöret).
 - **Påminnelser:** på valda tider, bara när det finns något att träna, plus "första minnestestet" 10 minuter efter inlärning.
 
+## Franska
+- Genus: le/la visas på korten i blått (maskulinum) och rosa (femininum); övningen "Le eller la?" tränar genus.
+- När man skriver: artikeln hör till glosan (saknad eller fel artikel = Osäker), accentfel = Osäker.
+- Accenttangenter (é è ê à â ç ù û ô î ï ë œ) under skrivfälten. Även för tyska och spanska.
+- Inbyggd fransk ordbok: genus ur Lefff, franska synonymer och betydelse (på engelska) ur WOLF/Open Multilingual Wordnet.
+
 ## Läsa in glosor
 - Skriv in listan själv rad för rad, fota läxan, välj bilder, PDF eller textfil, eller klistra in text. Dela en skärmdump till appen fungerar också.
 - Textigenkänning med Tesseract (svenska, engelska, tyska, franska, spanska) direkt på telefonen.
@@ -33,4 +39,4 @@ För att APK:n ska kunna uppdateras utan avinstallation, lägg in signeringsnyck
 `SIGNING_KEYSTORE_B64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
 Utan dem signeras APK:n med en tillfällig debug-nyckel.
 
-Språkdata: `tessdata_fast` (Apache 2.0). Ordbok: WordNet 3.0 © Princeton University (WordNet-licens), filtrerad till vanliga ord. Typsnitt: Patrick Hand (SIL OFL).
+Språkdata: `tessdata_fast` (Apache 2.0). Ordbok: WordNet 3.0 © Princeton University (WordNet-licens), filtrerad till vanliga ord. Franska: WOLF (CeCILL-C) via Open Multilingual Wordnet 1.4 och Lefff 3.4 (LGPL-LR). Typsnitt: Patrick Hand (SIL OFL).

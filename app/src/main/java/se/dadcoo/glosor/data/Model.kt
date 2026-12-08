@@ -57,6 +57,9 @@ data class Word(
     val corpusExamples: List<String> = emptyList(),
     /** Version av ordboken som ordet slogs upp i – ny version = slå upp igen */
     val dictVersion: Int = 0,
+    /** Franska substantiv: "m", "f", "fm" eller "" */
+    val gender: String = "",
+    val genderOk: Int = 0,
     val introduced: Boolean = false,
     val forsta: Review = Review(),
     val producera: Review = Review(),
@@ -131,6 +134,7 @@ enum class Checkpoint(val label: String, val short: String) {
 fun containsWord(sentence: String, term: String): Boolean {
     val base = term.split('/', ',', ';').first().trim().lowercase()
         .removePrefix("to ").removePrefix("a ").removePrefix("an ").removePrefix("the ").trim()
+        .let { b -> Dictionary.frArticle(b)?.let { art -> b.removePrefix(art).trim() } ?: b }
     if (base.isEmpty()) return false
     val s = sentence.lowercase()
     return s.contains(base) || (base.length >= 6 && s.contains(base.take(base.length - 2)))
@@ -158,6 +162,8 @@ data class Settings(
     val reminderTimes: List<Int> = listOf(15 * 60 + 30, 19 * 60),
     val autoSpeak: Boolean = true,
     val newPerSession: Int = 8,
+    /** Senast valda språk vid inläsning */
+    val lastLang: String = "eng",
     val maxCardsPerSession: Int = 30,
     /** Synonymläge: tränar och godtar synonymer */
     val synonymMode: Boolean = false,
@@ -182,3 +188,18 @@ val LANGS = linkedMapOf(
     "fra" to "Franska",
     "spa" to "Spanska",
 )
+
+/** Artikeln som ska visas för ett franskt substantiv, t.ex. "la" eller "l'" – null om glosan redan har artikel eller genus är okänt. */
+fun Word.frDisplayArticle(): String? {
+    if (Dictionary.frArticle(term) != null) return null
+    val first = term.trim().lowercase().firstOrNull() ?: return null
+    val vowel = first in "aeiouyhàâäéèêëîïôöùûü"
+    return when (gender) {
+        "m" -> if (vowel) "l'" else "le"
+        "f" -> if (vowel) "l'" else "la"
+        "fm" -> "le/la"
+        else -> null
+    }
+}
+
+fun genderLabel(g: String) = when (g) { "m" -> "maskulinum"; "f" -> "femininum"; "fm" -> "både le och la"; else -> "" }

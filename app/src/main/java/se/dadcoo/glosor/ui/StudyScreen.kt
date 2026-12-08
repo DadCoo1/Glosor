@@ -69,6 +69,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.foundation.horizontalScroll
+import se.dadcoo.glosor.data.frDisplayArticle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -229,6 +232,7 @@ fun StudyScreen(
                 is Step.Pronounce -> PronounceStep(ctxCard, listener) { g -> bump(s, g) { it.copy(pronouncedOk = it.pronouncedOk + 1) } }
                 is Step.Synonym -> SynonymStep(ctxCard, Triple(kanInte, osaker, kan)) { g -> bump(s, g) { it.copy(synonymOk = it.synonymOk + 1) } }
                 is Step.Cloze -> ClozeStep(ctxCard, s.sentence) { g -> bump(s, g) { it.copy(contextOk = it.contextOk + 1) } }
+                is Step.Gender -> GenderStep(ctxCard) { g -> bump(s, g) { it.copy(genderOk = it.genderOk + 1) } }
                 is Step.Sentence -> SentenceStep(ctxCard, onSave = { text ->
                     if (text.isNotBlank()) repo.updateWord(s.deckId, w.copy(ownSentence = text.trim()))
                     next()
@@ -297,10 +301,11 @@ private fun NoVoiceHint(speaker: Speaker, lang: String) {
 
 /** Förklaring, sammanhang och synonymer – visas när djupförståelse/synonymläge är på. */
 @Composable
-private fun DeepInfo(w: Word, settings: Settings, showContext: Boolean = true) {
+private fun DeepInfo(w: Word, settings: Settings, showContext: Boolean = true, lang: String = "eng") {
+    GenderLine(w)
     if (settings.deepMode) {
         val expl = w.explanation.ifBlank { w.sense?.definition ?: "" }
-        val pos = if (w.explanation.isBlank()) w.sense?.pos?.takeIf { it.isNotBlank() }?.let { "($it) " } ?: "" else ""
+        val pos = if (w.explanation.isBlank()) w.sense?.pos?.takeIf { it.isNotBlank() }?.let { "($it) " + if (lang == "fra") "på engelska: " else "" } ?: "" else ""
         if (expl.isNotBlank()) Text(pos + expl, fontSize = 13.sp, color = Palette.Ink.copy(alpha = 0.8f),
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
@@ -346,7 +351,7 @@ private fun IntroStep(c: CardCtx, onNext: () -> Unit) {
                 Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     BigWord(w.term)
                     Text(w.translation, fontFamily = Hand, fontSize = 26.sp, color = Palette.Ocean, textAlign = TextAlign.Center)
-                    DeepInfo(w, c.settings)
+                    DeepInfo(w, c.settings, lang = c.lang)
                 }
                 SpeakButtons(w.term, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
             }
@@ -410,7 +415,7 @@ private fun RecallStep(c: CardCtx, dir: Direction, counts: Triple<Int, Int, Int>
                             BigWord(w.translation, color = Palette.Ocean)
                             Text(w.term, fontFamily = Hand, fontSize = 22.sp, color = Palette.Pencil)
                         }
-                        DeepInfo(w, c.settings)
+                        DeepInfo(w, c.settings, lang = c.lang)
                     }
                     SpeakButtons(w.term, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
                 },
@@ -453,14 +458,16 @@ private fun SpellingDiff(answer: String, correct: String) {
 @Composable
 private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) -> Unit) {
     val w = c.w
-    var text by remember(c.seed) { mutableStateOf("") }
+    var field by remember(c.seed) { mutableStateOf(TextFieldValue("")) }
+    val text = field.text
     var result by remember(c.seed) { mutableStateOf<AnswerCheck.Result?>(null) }
-    var copy by remember(c.seed) { mutableStateOf("") }
+    var copyField by remember(c.seed) { mutableStateOf(TextFieldValue("")) }
+    val copy = copyField.text
     val focus = remember { FocusRequester() }
     LaunchedEffect(c.seed) { try { focus.requestFocus() } catch (_: Exception) {} }
     val synonyms = if (c.settings.synonymMode && !mock) w.allSynonyms() else emptyList()
-    val correct = AnswerCheck.closest(text, w.term)
     val r0 = result
+    val correct = if (r0?.article == true) w.term.split('/', ',', ';').first().trim() else AnswerCheck.closest(text, w.term)
     val tone = remember(c.seed) { toneFor(w, Direction.PRODUCERA) }
     // Rättstavning: efter ett fel skriver man av rätt stavning en gång innan man går vidare
     val mustCopy = !mock && r0 != null && !r0.exact && !r0.synonym
@@ -468,7 +475,7 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
 
     fun check() {
         if (result == null) {
-            result = AnswerCheck.check(text, w.term, synonyms)
+            result = AnswerCheck.check(text, w.term, synonyms, c.lang)
             c.speaker.speak(w.term, c.lang)
         }
     }
@@ -496,8 +503,9 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
                         if (r != null) {
                             val col = when (r.grade) { Grade.KAN -> Palette.Kan; Grade.OSAKER -> Palette.Osaker; Grade.KAN_INTE -> Palette.KanInte }
                             Text(r.message, color = col, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                            if (r.exact || r.synonym) BigWord(w.term, color = Palette.Ocean)
+                            if (r.exact || r.synonym || r.article) BigWord(w.term, color = Palette.Ocean)
                             else SpellingDiff(text, correct)
+                            GenderLine(w)
                             if (!r.exact && text.isNotBlank()) Text("Du skrev: $text", color = Palette.Pencil, fontFamily = Hand, fontSize = 20.sp,
                                 textDecoration = if (r.synonym) null else TextDecoration.LineThrough)
                         }
@@ -507,7 +515,7 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
             )
         }
         OutlinedTextField(
-            value = text, onValueChange = { if (result == null) text = it },
+            value = field, onValueChange = { if (result == null) field = it },
             label = { Text("Skriv på ${c.langName.lowercase()}") },
             singleLine = true, readOnly = result != null,
             textStyle = TextStyle(fontFamily = Hand, fontSize = 24.sp),
@@ -515,9 +523,10 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
             keyboardActions = KeyboardActions(onDone = { if (result == null) check() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).focusRequester(focus),
         )
+        if (result == null) AccentBar(c.lang) { ch -> field = insert(field, ch) }
         if (mustCopy) {
             OutlinedTextField(
-                value = copy, onValueChange = { copy = it },
+                value = copyField, onValueChange = { copyField = it },
                 label = { Text("Skriv av rätt stavning: $correct") },
                 singleLine = true, isError = copy.length >= correct.length && !copyOk,
                 textStyle = TextStyle(fontFamily = Hand, fontSize = 24.sp),
@@ -525,6 +534,7 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
                 keyboardActions = KeyboardActions(onDone = { val r = result; if (copyOk && r != null) onDone(r) }),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
             )
+            AccentBar(c.lang) { ch -> copyField = insert(copyField, ch) }
         }
         Spacer(Modifier.height(16.dp))
         val r = result
@@ -660,7 +670,8 @@ private fun SynonymStep(c: CardCtx, counts: Triple<Int, Int, Int>, onGrade: (Gra
 private fun ClozeStep(c: CardCtx, sentence: String, onGrade: (Grade) -> Unit) {
     val w = c.w
     val split = remember(sentence) { SessionBuilder.clozeSplit(sentence, w.term) }
-    var text by remember(c.seed) { mutableStateOf("") }
+    var field by remember(c.seed) { mutableStateOf(TextFieldValue("")) }
+    val text = field.text
     var result by remember(c.seed) { mutableStateOf<Grade?>(null) }
     if (split == null) { LaunchedEffect(c.seed) { onGrade(Grade.OSAKER) }; return }
     val answer = split.second
@@ -687,19 +698,20 @@ private fun ClozeStep(c: CardCtx, sentence: String, onGrade: (Grade) -> Unit) {
                         append(split.third)
                     }, fontFamily = Hand, fontSize = 26.sp, color = Palette.Ink, textAlign = TextAlign.Center, lineHeight = 30.sp)
                     Text("Ledtråd: ${w.translation}", color = Palette.Pencil, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-                    if (res != null) DeepInfo(w, c.settings, showContext = false)
+                    if (res != null) DeepInfo(w, c.settings, showContext = false, lang = c.lang)
                 }
                 if (result != null) SpeakButtons(sentence, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
             }
         }
         OutlinedTextField(
-            value = text, onValueChange = { if (result == null) text = it }, singleLine = true,
+            value = field, onValueChange = { if (result == null) field = it }, singleLine = true,
             label = { Text("Vilket ord saknas?") }, readOnly = result != null,
             textStyle = TextStyle(fontFamily = Hand, fontSize = 24.sp),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { check() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         )
+        if (result == null) AccentBar(c.lang) { ch -> field = insert(field, ch) }
         Spacer(Modifier.height(16.dp))
         val r = result
         if (r == null) BigButton("Rätta") { check() } else BigButton("Nästa") { onGrade(r) }
@@ -709,7 +721,8 @@ private fun ClozeStep(c: CardCtx, sentence: String, onGrade: (Grade) -> Unit) {
 @Composable
 private fun SentenceStep(c: CardCtx, onSave: (String) -> Unit, onSkip: () -> Unit) {
     val w = c.w
-    var text by remember(c.seed) { mutableStateOf(w.ownSentence) }
+    var field by remember(c.seed) { mutableStateOf(TextFieldValue(w.ownSentence)) }
+    val text = field.text
     val contains = se.dadcoo.glosor.data.containsWord(text, w.term)
     StepColumn {
         CardArea(0) {
@@ -726,10 +739,11 @@ private fun SentenceStep(c: CardCtx, onSave: (String) -> Unit, onSkip: () -> Uni
         Text("Hitta på en egen mening med ordet. Egna meningar fastnar bäst!", color = Palette.Pencil,
             textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
         OutlinedTextField(
-            value = text, onValueChange = { text = it }, label = { Text("Din mening") },
+            value = field, onValueChange = { field = it }, label = { Text("Din mening") },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
+        AccentBar(c.lang) { ch -> field = insert(field, ch) }
         if (text.length > 3 && !contains) Text("Ta med ordet \"${w.term}\" i meningen.", color = Palette.Osaker, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
         BigButton("Spara meningen") { if (contains || text.isBlank()) onSave(text) }
@@ -825,5 +839,90 @@ private fun Stat(n: String, label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(n, fontFamily = Hand, fontSize = 34.sp, color = color)
         Text(label, fontSize = 12.sp, color = Palette.Pencil)
+    }
+}
+
+/** Accenttangenter för språket – infogas där markören står. */
+private val ACCENTS = mapOf(
+    "fra" to listOf("é", "è", "ê", "à", "â", "ç", "ù", "û", "ô", "î", "ï", "ë", "œ", "'"),
+    "deu" to listOf("ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"),
+    "spa" to listOf("á", "é", "í", "ó", "ú", "ñ", "ü", "¿", "¡"),
+)
+
+fun insert(v: TextFieldValue, s: String): TextFieldValue {
+    val start = v.selection.min; val end = v.selection.max
+    val t = v.text.substring(0, start) + s + v.text.substring(end)
+    return TextFieldValue(t, androidx.compose.ui.text.TextRange(start + s.length))
+}
+
+@Composable
+private fun AccentBar(lang: String, onChar: (String) -> Unit) {
+    val keys = ACCENTS[lang] ?: return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        keys.forEach { k ->
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Foam)
+                    .clickable { onChar(k) },
+                contentAlignment = Alignment.Center,
+            ) { Text(k, fontSize = 20.sp, color = Palette.Deep) }
+        }
+    }
+}
+
+/** Franska: "la · femininum" i genusfärg. */
+@Composable
+fun GenderLine(w: Word) {
+    if (w.gender.isEmpty()) return
+    val art = se.dadcoo.glosor.data.Dictionary.frArticle(w.term) ?: w.frDisplayArticle() ?: ""
+    val color = when (w.gender) { "m" -> Palette.Masc; "f" -> Palette.Fem; else -> Palette.Pencil }
+    Text(
+        listOf(art, se.dadcoo.glosor.data.genderLabel(w.gender)).filter { it.isNotBlank() }.joinToString(" · "),
+        color = color, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp),
+    )
+}
+
+/** Le eller la? Genus är en del av glosan på franska. */
+@Composable
+private fun GenderStep(c: CardCtx, onGrade: (Grade) -> Unit) {
+    val w = c.w
+    var answer by remember(c.seed) { mutableStateOf<String?>(null) }
+    val correct = w.gender
+    val bare = se.dadcoo.glosor.data.Dictionary.frArticle(w.term)?.let { w.term.trim().substring(it.length).trim() } ?: w.term
+    val tone = remember(c.seed) { toneFor(w) }
+    StepColumn {
+        CardArea(c.remaining) {
+            PaperCard(Modifier.fillMaxSize().rotate(-0.5f), seed = c.seed, paper = tone.paper, accent = tone.accent) {
+                SideLabel("Genus")
+                Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val a = answer
+                    val art = if (a == null) "___" else if (correct == "m") "le" else "la"
+                    Text(buildAnnotatedString {
+                        withStyle(SpanStyle(color = when { a == null -> Palette.Pencil; correct == "m" -> Palette.Masc; else -> Palette.Fem },
+                            fontWeight = FontWeight.Bold)) { append("$art ") }
+                        append(bare)
+                    }, fontFamily = Hand, fontSize = 40.sp, color = Palette.Ink, textAlign = TextAlign.Center)
+                    Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Pencil)
+                    if (a != null) Text(
+                        if (a == correct) "Rätt! " + se.dadcoo.glosor.data.genderLabel(correct) else "Det heter ${if (correct == "m") "le" else "la"} – " + se.dadcoo.glosor.data.genderLabel(correct),
+                        color = if (a == correct) Palette.Kan else Palette.KanInte, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                }
+                SpeakButtons((if (correct == "m") "le " else "la ") + bare, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+            }
+        }
+        val a = answer
+        if (a == null) {
+            Text("Är ordet maskulinum (le) eller femininum (la)?", color = Palette.Pencil, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GradeButton("le", Palette.Masc, Modifier.weight(1f)) { answer = "m"; c.speaker.speak("le " + bare, c.lang) }
+                GradeButton("la", Palette.Fem, Modifier.weight(1f)) { answer = "f"; c.speaker.speak("la " + bare, c.lang) }
+            }
+        } else {
+            BigButton("Nästa") { onGrade(if (a == correct) Grade.KAN else Grade.KAN_INTE) }
+        }
     }
 }

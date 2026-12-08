@@ -32,6 +32,10 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import se.dadcoo.glosor.data.frDisplayArticle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import se.dadcoo.glosor.data.Dictionary
@@ -91,12 +95,12 @@ fun DeckScreen(
 
     // Hämta förklaringar, exempel och synonymer ur den inbyggda ordboken för nya ord
     LaunchedEffect(deck.words.count { Dictionary.needs(it) }) {
-        if (deck.lang == "eng" && deck.words.any { Dictionary.needs(it) }) {
+        if (Dictionary.supported(deck.lang) && deck.words.any { Dictionary.needs(it) }) {
             val enriched = withContext(Dispatchers.Default) { Dictionary.enrich(ctx, deck) }
             repo.update { d -> d.copy(decks = d.decks.map { dk ->
                 if (dk.id != deck.id) dk else dk.copy(words = dk.words.map { w ->
                     if (!Dictionary.needs(w)) w else enriched.words.firstOrNull { it.id == w.id }?.let { e ->
-                        w.copy(senses = e.senses, senseIdx = e.senseIdx, corpusExamples = e.corpusExamples, lookedUp = true, dictVersion = e.dictVersion)
+                        Dictionary.merge(w, e)
                     } ?: w
                 })
             }) }
@@ -263,7 +267,12 @@ private fun WordRow(w: Word, onSpeak: () -> Unit, onClick: () -> Unit) {
         paper = tone.paper, accent = tone.accent) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(w.term, fontFamily = Hand, fontSize = 22.sp, color = Palette.Ink)
+                Text(buildAnnotatedString {
+                    w.frDisplayArticle()?.let { art ->
+                        withStyle(SpanStyle(color = if (w.gender == "f") Palette.Fem else Palette.Masc)) { append("$art ") }
+                    }
+                    append(w.term)
+                }, fontFamily = Hand, fontSize = 22.sp, color = Palette.Ink)
                 Text(w.translation, fontFamily = Hand, fontSize = 18.sp, color = Palette.Ocean)
             }
             MasteryDots(w)
@@ -292,8 +301,11 @@ fun MasteryDots(w: Word) {
 @Composable
 private fun DeepTab(deck: se.dadcoo.glosor.data.Deck, speaker: Speaker, onEdit: (Word) -> Unit, onPickSense: (Word, Int) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (deck.lang != "eng") item {
-            Text("Den inbyggda ordboken finns för engelska. Lägg till egen förklaring och mening via ✏️.",
+        if (deck.lang == "fra") item {
+            Text("Franska: genus (le/la) och synonymer kommer från den inbyggda ordboken, betydelsen står på engelska. Lägg gärna till en egen förklaring och mening via ✏️.",
+                fontSize = 13.sp, color = Palette.Pencil)
+        } else if (deck.lang != "eng") item {
+            Text("Den inbyggda ordboken finns för engelska och franska. Lägg till egen förklaring och mening via ✏️.",
                 fontSize = 13.sp, color = Palette.Pencil)
         }
         items(deck.words, key = { it.id }) { w ->
@@ -316,6 +328,7 @@ private fun DeepTab(deck: se.dadcoo.glosor.data.Deck, speaker: Speaker, onEdit: 
                             contentAlignment = Alignment.Center) { Text("✏️") }
                     }
                     Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Ocean)
+                    GenderLine(w)
                     val expl = w.explanation.ifBlank { w.sense?.definition ?: "" }
                     if (expl.isNotBlank()) {
                         Label("Betyder")

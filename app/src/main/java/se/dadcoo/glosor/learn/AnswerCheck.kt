@@ -1,16 +1,18 @@
 package se.dadcoo.glosor.learn
 
+import se.dadcoo.glosor.data.Dictionary
 import se.dadcoo.glosor.data.Grade
 import java.text.Normalizer
 
 object AnswerCheck {
 
     /** [synonym] = svaret var en synonym (godtas i synonymläge men räknas inte som rättstavning av läxans ord). */
-    data class Result(val grade: Grade, val message: String, val synonym: Boolean = false, val exact: Boolean = false)
+    data class Result(val grade: Grade, val message: String, val synonym: Boolean = false, val exact: Boolean = false, val article: Boolean = false)
 
     fun norm(s: String): String = s.trim().lowercase()
         .replace('’', '\'').replace('`', '\'')
         .replace(Regex("\\s+"), " ")
+        .replace(Regex("\\b([ldsnjmtc])' "), "$1'")   // franska: "l' école" -> "l'école"
         .trim(' ', '.', '!', '?', ',', ';')
 
     private fun stripAccents(s: String) =
@@ -26,16 +28,32 @@ object AnswerCheck {
             if (noParens.isNotEmpty()) out += noParens
             out += p.replace("(", "").replace(")", "").trim()
             if (noParens.startsWith("to ")) out += noParens.removePrefix("to ")
-            listOf("a ", "an ", "the ", "der ", "die ", "das ", "le ", "la ", "les ", "un ", "une ", "el ", "los ", "las ")
-                .firstOrNull { noParens.startsWith(it) }?.let { out += noParens.removePrefix(it) }
+            listOf("a ", "an ", "the ", "der ", "die ", "das ", "le ", "la ", "les ", "l'", "un ", "une ", "des ", "du ", "el ", "los ", "las ")
+                .firstOrNull { noParens.startsWith(it) }?.let { out += noParens.removePrefix(it).trim() }
         }
         return out.distinct()
     }
 
-    fun check(answer: String, expected: String, synonyms: List<String> = emptyList()): Result {
+    private fun stripFr(s: String): String {
+        val art = Dictionary.frArticle(s) ?: return s
+        return s.removePrefix(art).trim()
+    }
+
+    fun check(answer: String, expected: String, synonyms: List<String> = emptyList(), lang: String = "eng"): Result {
         val a = norm(answer)
         if (a.isEmpty()) return Result(Grade.KAN_INTE, "Rätt svar:")
+        // Franska: artikeln (och därmed genus) hör till glosan
+        if (lang == "fra") {
+            val exp = norm(expected.split('/', ',', ';').first())
+            val expArt = Dictionary.frArticle(exp)
+            val ansArt = Dictionary.frArticle(a)
+            if (expArt != null && stripFr(a) == stripFr(exp) && ansArt != expArt) {
+                return if (ansArt == null) Result(Grade.OSAKER, "Rätt ord – men glöm inte artikeln:", article = true)
+                       else Result(Grade.OSAKER, "Fel artikel – det heter:", article = true)
+            }
+        }
         val alts = alternatives(expected)
+        if (alts.isEmpty()) return Result(Grade.KAN_INTE, "Rätt svar:")
         if (alts.any { it == a }) return Result(Grade.KAN, "Helt rätt – och rätt stavat!", exact = true)
         if (synonyms.any { norm(it) == a }) return Result(Grade.KAN, "Rätt – det är en synonym! Läxans ord är:", synonym = true)
         if (alts.any { stripAccents(it) == stripAccents(a) }) return Result(Grade.OSAKER, "Nästan – kolla accenterna.")

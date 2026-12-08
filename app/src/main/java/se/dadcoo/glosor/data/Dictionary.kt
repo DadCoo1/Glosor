@@ -8,76 +8,77 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.util.zip.GZIPInputStream
 
 /**
- * Inbyggd engelsk ordbok (WordNet 3.0, ca 74 000 vanliga ord): förklaringar,
- * exempelmeningar och synonymer. Läses från appens assets – inget nätverk.
+ * Inbyggda ordböcker – allt ligger i appen, inget nätverk.
+ *  Engelska: WordNet 3.0 (förklaringar, synonymer) + exempelmeningar (Brown, Gutenberg, WordNet).
+ *  Franska:  WOLF/Open Multilingual Wordnet (betydelse på engelska, franska synonymer) + genus ur Lefff.
+ *
+ * Filerna heter .dict (inte .gz) eftersom byggverktyget annars packar upp och döper om dem.
  */
 object Dictionary {
-    const val VERSION = 2
-    @Volatile private var map: Map<String, String>? = null
-    @Volatile private var examples: Map<String, String>? = null
+    const val VERSION = 3
+    private val cache = HashMap<String, Map<String, String>>()
 
-    private fun loadTsv(ctx: Context, asset: String): Map<String, String> {
-        val m = HashMap<String, String>(90_000)
-        GZIPInputStream(ctx.assets.open(asset)).bufferedReader().useLines { lines ->
-            lines.forEach { line ->
-                val tab = line.indexOf('\t')
-                if (tab > 0) m[line.substring(0, tab)] = line.substring(tab + 1)
-            }
-        }
-        return m
-    }
-
-    private fun loadExamples(ctx: Context): Map<String, String> = examples ?: synchronized(this) {
-        examples ?: loadTsv(ctx, "dict/ex.dict").also { examples = it }
-    }
-
-    /** Riktiga meningar med ordet (Brown-korpusen, Gutenberg och WordNet). */
-    fun sentences(ctx: Context, term: String): List<String> {
-        val m = loadExamples(ctx)
-        val raw = candidates(term).firstNotNullOfOrNull { m[it] } ?: return emptyList()
-        return try { Json.parseToJsonElement(raw).jsonArray.map { it.jsonPrimitive.content } } catch (e: Exception) { emptyList() }
-    }
-
-    private fun load(ctx: Context): Map<String, String> = map ?: synchronized(this) {
-        map ?: HashMap<String, String>(90_000).also { m ->
-            GZIPInputStream(ctx.assets.open("dict/en.dict")).bufferedReader().useLines { lines ->
+    private fun table(ctx: Context, asset: String): Map<String, String> = synchronized(cache) {
+        cache.getOrPut(asset) {
+            val m = HashMap<String, String>(90_000)
+            GZIPInputStream(ctx.assets.open(asset)).bufferedReader().useLines { lines ->
                 lines.forEach { line ->
                     val tab = line.indexOf('\t')
                     if (tab > 0) m[line.substring(0, tab)] = line.substring(tab + 1)
                 }
             }
-            map = m
+            m
         }
     }
 
-    private fun candidates(term: String): List<String> {
+    private val EN_ARTICLES = listOf("to ", "a ", "an ", "the ")
+    private val FR_ARTICLES = listOf("le ", "la ", "les ", "l'", "l’", "un ", "une ", "des ", "du ", "de la ", "de l'", "se ", "s'", "s’")
+
+    /** Fransk artikel i början av glosan, t.ex. "la" i "la maison". */
+    fun frArticle(term: String): String? {
+        val t = term.trim().lowercase()
+        return FR_ARTICLES.firstOrNull { t.startsWith(it) }?.trim()?.replace('’', '\'')
+    }
+
+    private fun candidates(term: String, lang: String): List<String> {
         val first = term.split('/', ',', ';', '(').first().trim().lowercase()
             .replace('’', '\'').trim('.', '!', '?')
-        val base = first.removePrefix("to ").removePrefix("a ").removePrefix("an ").removePrefix("the ").trim()
+        val articles = if (lang == "fra") FR_ARTICLES.map { it.replace('’', '\'') } else EN_ARTICLES
+        var base = first
+        articles.firstOrNull { base.startsWith(it) }?.let { base = base.removePrefix(it).trim() }
         val out = mutableListOf(first, base)
-        // Enkla böjningar
+        if (lang == "fra") {
+            if (base.endsWith("s") || base.endsWith("x")) out += base.dropLast(1)
+            if (base.endsWith("aux")) out += base.dropLast(3) + "al"
+            if (base.endsWith("e")) out += base.dropLast(1)               // femininform av adjektiv
+            if (base.endsWith("euse")) out += base.dropLast(4) + "eux"
+            if (base.endsWith("ive")) out += base.dropLast(3) + "if"
+            return out.filter { it.isNotEmpty() }.distinct()
+        }
+        // Engelska: enkla böjningar
         if (base.endsWith("ies")) out += base.dropLast(3) + "y"
         if (base.endsWith("es")) out += base.dropLast(2)
         if (base.endsWith("s")) out += base.dropLast(1)
         if (base.endsWith("ed")) { out += base.dropLast(2); out += base.dropLast(1) }
         if (base.endsWith("ing")) { out += base.dropLast(3); out += base.dropLast(3) + "e" }
         // Brittisk stavning (som i skolböcker) -> amerikansk (som i ordboken)
-        if (base.endsWith("our")) out += base.dropLast(3) + "or"          // colour, neighbour
-        if (base.endsWith("ourite")) out += base.dropLast(6) + "orite"    // favourite
-        if (base.endsWith("tre")) out += base.dropLast(3) + "ter"         // centre, theatre
-        if (base.endsWith("ise")) out += base.dropLast(3) + "ize"         // realise
-        if (base.endsWith("yse")) out += base.dropLast(3) + "yze"         // analyse
-        if (base.endsWith("ogue")) out += base.dropLast(2)                // catalogue
-        if (base.endsWith("lled")) out += base.dropLast(3) + "ed"         // travelled
-        if (base.endsWith("lling")) out += base.dropLast(4) + "ing"       // travelling
+        if (base.endsWith("our")) out += base.dropLast(3) + "or"
+        if (base.endsWith("ourite")) out += base.dropLast(6) + "orite"
+        if (base.endsWith("tre")) out += base.dropLast(3) + "ter"
+        if (base.endsWith("ise")) out += base.dropLast(3) + "ize"
+        if (base.endsWith("yse")) out += base.dropLast(3) + "yze"
+        if (base.endsWith("ogue")) out += base.dropLast(2)
+        if (base.endsWith("lled")) out += base.dropLast(3) + "ed"
+        if (base.endsWith("lling")) out += base.dropLast(4) + "ing"
         out += base.replace("our", "or")
         return out.filter { it.isNotEmpty() }.distinct()
     }
 
-    /** Slå upp ett ord. "to run" föredrar verb, "a dog" föredrar substantiv. */
-    fun lookup(ctx: Context, term: String): List<Sense> {
-        val m = load(ctx)
-        val raw = candidates(term).firstNotNullOfOrNull { m[it] } ?: return emptyList()
+    /** Slå upp ett ord. "to run"/"se laver" föredrar verb, "a dog"/"la maison" föredrar substantiv. */
+    fun lookup(ctx: Context, term: String, lang: String = "eng"): List<Sense> {
+        val asset = when (lang) { "eng" -> "dict/en.dict"; "fra" -> "dict/fr.dict"; else -> return emptyList() }
+        val m = table(ctx, asset)
+        val raw = candidates(term, lang).firstNotNullOfOrNull { m[it] } ?: return emptyList()
         val senses = try {
             Json.parseToJsonElement(raw).jsonArray.map { s ->
                 val a = s.jsonArray
@@ -90,26 +91,55 @@ object Dictionary {
             }
         } catch (e: Exception) { return emptyList() }
         val t = term.trim().lowercase()
+        val fr = if (lang == "fra") frArticle(t) else null
         val prefer = when {
-            t.startsWith("to ") -> "verb"
-            t.startsWith("a ") || t.startsWith("an ") || t.startsWith("the ") -> "noun"
+            t.startsWith("to ") || fr == "se" || fr == "s'" -> setOf("verb", "verbe")
+            EN_ARTICLES.drop(1).any { t.startsWith(it) } || fr != null -> setOf("noun", "nom")
             else -> null
         }
-        return if (prefer == null) senses else senses.sortedBy { if (it.pos == prefer) 0 else 1 }
+        return if (prefer == null) senses else senses.sortedBy { if (it.pos in prefer) 0 else 1 }
     }
+
+    /** Genus för ett franskt substantiv: "m", "f", "fm" (båda) eller "" (okänt). */
+    fun gender(ctx: Context, term: String): String {
+        when (frArticle(term)) {
+            "le", "un", "du" -> return "m"
+            "la", "une" -> return "f"
+        }
+        val m = table(ctx, "dict/frg.dict")
+        return candidates(term, "fra").firstNotNullOfOrNull { m[it] } ?: ""
+    }
+
+    /** Riktiga engelska meningar med ordet (Brown-korpusen, Gutenberg och WordNet). */
+    fun sentences(ctx: Context, term: String): List<String> {
+        val m = table(ctx, "dict/ex.dict")
+        val raw = candidates(term, "eng").firstNotNullOfOrNull { m[it] } ?: return emptyList()
+        return try { Json.parseToJsonElement(raw).jsonArray.map { it.jsonPrimitive.content } } catch (e: Exception) { emptyList() }
+    }
+
+    fun supported(lang: String) = lang == "eng" || lang == "fra"
 
     fun needs(w: Word) = !w.lookedUp || w.dictVersion < VERSION
 
-    /** Fyll i ordboksdata och exempelmeningar för ord som saknar det (bara engelska). */
+    /** Fyll i ordboksdata för ord som saknar det. */
     fun enrich(ctx: Context, deck: Deck): Deck {
-        if (deck.lang != "eng" || deck.words.none { needs(it) }) return deck
+        if (!supported(deck.lang) || deck.words.none { needs(it) }) return deck
         return deck.copy(words = deck.words.map { w ->
-            if (!needs(w)) w else w.copy(
-                senses = lookup(ctx, w.term),
-                senseIdx = if (w.lookedUp) w.senseIdx else 0,
-                corpusExamples = sentences(ctx, w.term),
-                lookedUp = true, dictVersion = VERSION,
-            )
+            if (!needs(w)) w else try {
+                w.copy(
+                    senses = lookup(ctx, w.term, deck.lang),
+                    senseIdx = if (w.lookedUp) w.senseIdx else 0,
+                    corpusExamples = if (deck.lang == "eng") sentences(ctx, w.term) else emptyList(),
+                    gender = if (deck.lang == "fra") gender(ctx, w.term) else "",
+                    lookedUp = true, dictVersion = VERSION,
+                )
+            } catch (e: Exception) { w.copy(lookedUp = true, dictVersion = VERSION) }
         })
     }
+
+    /** Kopiera in uppslagna fält till ordet (används när uppslaget gjorts i bakgrunden). */
+    fun merge(w: Word, e: Word): Word = w.copy(
+        senses = e.senses, senseIdx = e.senseIdx, corpusExamples = e.corpusExamples,
+        gender = e.gender, lookedUp = true, dictVersion = e.dictVersion,
+    )
 }

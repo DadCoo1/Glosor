@@ -82,6 +82,8 @@ object GlosParser {
         var score = lower.count { it == 'å' || it == 'ä' || it == 'ö' } * 2
         score += lower.split(Regex("\\W+")).count { it in swedishWords }
         if (lower.startsWith("to ") || lower.startsWith("the ")) score -= 2
+        if (Regex("^(le|la|les|un|une|des|du|l'|l’)\\b").containsMatchIn(lower)) score -= 3
+        score -= lower.count { it in "éèêàâçùûôîïëœ" } * 2
         return score
     }
 
