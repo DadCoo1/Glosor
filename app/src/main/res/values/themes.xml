@@ -3,6 +3,6 @@
         <item name="android:windowBackground">@color/desk</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
-    <color name="desk">#FFF3EBDD</color>
-    <color name="ic_bg">#FF2F5D50</color>
+    <color name="desk">#FFEAF4FB</color>
+    <color name="ic_bg">#FF1E6FA8</color>
 </resources>

@@ -9,18 +9,31 @@ import androidx.compose.ui.text.font.FontFamily
 import se.dadcoo.glosor.R
 
 object Palette {
-    val Desk = Color(0xFFF3EBDD)
-    val DeskDark = Color(0xFFE6DAC4)
-    val Paper = Color(0xFFFFFDF6)
-    val PaperShade = Color(0xFFF1EADB)
+    // Havet – appens blå färgskala
+    val Desk = Color(0xFFEAF4FB)
+    val DeskDark = Color(0xFFCFE4F3)
+    val Ocean = Color(0xFF1E6FA8)
+    val Deep = Color(0xFF0B3C5D)
+    val Aqua = Color(0xFF3FB6C8)
+    val Foam = Color(0xFFF5FAFE)
+
+    // Papper och penna
+    val Paper = Color(0xFFFFFDF8)
+    val PaperShade = Color(0xFFEFF3F6)
     val Rule = Color(0xFFA9C9E6)
-    val Margin = Color(0xFFE07A72)
-    val Ink = Color(0xFF243447)
-    val Pencil = Color(0xFF5C6670)
-    val Green = Color(0xFF2F5D50)
-    val Kan = Color(0xFF4E9A6B)
-    val Osaker = Color(0xFFE0A030)
-    val KanInte = Color(0xFFC8524B)
+    val Margin = Color(0xFF5FA8D8)
+    val Ink = Color(0xFF0B2E4A)
+    val Pencil = Color(0xFF587085)
+
+    // Gloskortens högar (text/accent)
+    val Kan = Color(0xFF1E7A45)
+    val Osaker = Color(0xFF9A6400)
+    val KanInte = Color(0xFFB0303B)
+
+    // Gloskortens högar (papper)
+    val KanPaper = Color(0xFFDDF1E4)
+    val OsakerPaper = Color(0xFFFDF1CC)
+    val KanIntePaper = Color(0xFFFADFE1)
 }
 
 val Hand = FontFamily(Font(R.font.patrick_hand))
@@ -29,11 +42,14 @@ val Hand = FontFamily(Font(R.font.patrick_hand))
 fun GlosorTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Palette.Green,
+            primary = Palette.Ocean,
             onPrimary = Color.White,
-            secondary = Palette.Osaker,
+            secondary = Palette.Aqua,
             background = Palette.Desk,
-            surface = Palette.Paper,
+            surface = Palette.Foam,
+            surfaceContainer = Palette.Foam,
+            surfaceContainerLow = Palette.Foam,
+            secondaryContainer = Palette.DeskDark,
             onSurface = Palette.Ink,
             onBackground = Palette.Ink,
             surfaceVariant = Palette.PaperShade,

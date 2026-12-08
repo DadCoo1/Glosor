@@ -6,7 +6,11 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import se.dadcoo.glosor.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,11 +112,16 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Glosor", fontFamily = Hand, fontSize = 44.sp, color = Palette.Green, modifier = Modifier.weight(1f))
-                    if (st > 0) Text("🔥 $st", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink,
-                        modifier = Modifier.padding(end = 4.dp))
-                    IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Inställningar", tint = Palette.Pencil) }
+                Box(Modifier.fillMaxWidth()) {
+                    Image(painterResource(R.drawable.waves), null, Modifier.fillMaxWidth().height(40.dp).align(Alignment.BottomCenter),
+                        contentScale = ContentScale.FillBounds)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 14.dp)) {
+                        Image(painterResource(R.drawable.dolphin), null, Modifier.size(96.dp, 53.dp))
+                        Text("Glosor", fontFamily = Hand, fontSize = 44.sp, color = Palette.Deep, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                        if (st > 0) Text("🌊 $st", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ocean,
+                            modifier = Modifier.padding(end = 4.dp))
+                        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Inställningar", tint = Palette.Deep) }
+                    }
                 }
             }
             if (decks.isEmpty()) {
@@ -124,7 +133,7 @@ fun HomeScreen(
             } else if (decks.isNotEmpty()) {
                 item {
                     PaperCard(Modifier.fillMaxWidth(), seed = 77, elevation = 4.dp, ruled = false) {
-                        Text("✓ Allt är tränat för i dag. Snyggt!", Modifier.padding(18.dp), fontFamily = Hand, fontSize = 22.sp, color = Palette.Green)
+                        Text("✓ Allt är tränat för i dag. Snyggt!", Modifier.padding(18.dp), fontFamily = Hand, fontSize = 22.sp, color = Palette.Ocean)
                     }
                 }
             }
@@ -138,7 +147,8 @@ fun HomeScreen(
             onClick = { sheet = true },
             icon = { Icon(Icons.Filled.Add, null) },
             text = { Text("Nya glosor") },
-            containerColor = Palette.Green, contentColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = Palette.Ocean, contentColor = androidx.compose.ui.graphics.Color.White,
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp),
         )
     }
@@ -200,12 +210,13 @@ private fun SheetOption(icon: String, title: String, sub: String, onClick: () ->
 @Composable
 private fun EmptyHome(onAdd: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(top = 30.dp)) {
-        Box(Modifier.size(260.dp, 180.dp)) {
-            CardStackBehind(2, Modifier.fillMaxSize())
-            PaperCard(Modifier.fillMaxSize().rotate(-2f), seed = 1) {
-                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("äventyr", fontFamily = Hand, fontSize = 40.sp, color = Palette.Ink)
-                    Text("adventure", fontFamily = Hand, fontSize = 24.sp, color = Palette.Green)
+        Image(painterResource(R.drawable.dolphin), null, Modifier.size(220.dp, 121.dp))
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(Tones.KanInte to "äventyr", Tones.Osaker to "glad", Tones.Kan to "hav").forEachIndexed { i, (t, word) ->
+                PaperCard(Modifier.size(96.dp, 70.dp).rotate(listOf(-4f, 1.5f, 4f)[i]), seed = i, elevation = 5.dp,
+                    paper = t.paper, accent = t.accent) {
+                    Text(word, Modifier.align(Alignment.Center), fontFamily = Hand, fontSize = 22.sp, color = t.accent)
                 }
             }
         }
@@ -213,7 +224,7 @@ private fun EmptyHome(onAdd: () -> Unit) {
         Text("Fota veckans gloslista så gör appen gloskort av den – och påminner när det är dags att träna.",
             textAlign = TextAlign.Center, color = Palette.Ink, modifier = Modifier.padding(horizontal = 12.dp))
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green),
+        Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean),
             shape = RoundedCornerShape(14.dp)) { Text("Lägg till glosor", fontSize = 17.sp) }
     }
 }
@@ -232,7 +243,7 @@ private fun PlanCard(p: DayPlan, onStart: (DayPlan) -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = { onStart(p) },
-                colors = ButtonDefaults.buttonColors(containerColor = if (p.done) Palette.DeskDark else Palette.Green,
+                colors = ButtonDefaults.buttonColors(containerColor = if (p.done) Palette.DeskDark else Palette.Ocean,
                     contentColor = if (p.done) Palette.Ink else androidx.compose.ui.graphics.Color.White),
                 shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().height(50.dp),
             ) { Text(if (p.done) "✓ Klart i dag – kör igen" else "Starta", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
@@ -266,7 +277,7 @@ fun DeckCard(d: Deck, onClick: () -> Unit) {
             )
             Row(Modifier.padding(top = 4.dp)) {
                 Text("${(ready * 100).toInt()} % redo för förhöret", fontSize = 12.sp, color = Palette.Pencil, modifier = Modifier.weight(1f))
-                Text("Kan på riktigt: ${Scheduler.knownCount(d)}/${d.words.size} ⭐", fontSize = 12.sp, color = Palette.Green)
+                Text("Kan på riktigt: ${Scheduler.knownCount(d)}/${d.words.size} ⭐", fontSize = 12.sp, color = Palette.Ocean)
             }
         }
     }

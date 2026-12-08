@@ -5,7 +5,11 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -39,11 +43,37 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import se.dadcoo.glosor.data.Direction
 import se.dadcoo.glosor.data.Grade
+import se.dadcoo.glosor.data.Word
 import kotlin.math.abs
 import kotlin.random.Random
 
-private val CardShape = RoundedCornerShape(10.dp)
+private val CardShape = RoundedCornerShape(14.dp)
+
+/** Gloskortets färg visar hur bra man kan kortet – som tre högar med kort. */
+data class Tone(val paper: Color, val accent: Color, val label: String)
+
+object Tones {
+    val Ny = Tone(Palette.Paper, Palette.Margin, "Nytt")
+    val Kan = Tone(Palette.KanPaper, Palette.Kan, "Kan")
+    val Osaker = Tone(Palette.OsakerPaper, Palette.Osaker, "Osäker")
+    val KanInte = Tone(Palette.KanIntePaper, Palette.KanInte, "Kan inte")
+    val Kunskap = Tone(Palette.KanPaper, Palette.Kan, "⭐ Kan på riktigt")
+}
+
+/** Färgen för ett ord: senaste högen i den riktningen som tränas (eller den svagaste). */
+fun toneFor(w: Word, dir: Direction? = null): Tone {
+    if (w.isKnown()) return Tones.Kunskap
+    val g = if (dir != null) w.review(dir).lastGrade
+            else listOf(w.producera.lastGrade, w.forsta.lastGrade, w.hora.lastGrade).filter { it >= 0 }.minOrNull() ?: -1
+    return when (g) {
+        Grade.KAN_INTE.ordinal -> Tones.KanInte
+        Grade.OSAKER.ordinal -> Tones.Osaker
+        Grade.KAN.ordinal -> Tones.Kan
+        else -> Tones.Ny
+    }
+}
 
 /** Ett linjerat registerkort: rött huvudstreck, blå linjer, lätt papperskorn och mjuk skugga. */
 @Composable
@@ -53,6 +83,7 @@ fun PaperCard(
     elevation: Dp = 10.dp,
     paper: Color = Palette.Paper,
     ruled: Boolean = true,
+    accent: Color = Palette.Margin,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val specks = remember(seed) {
@@ -61,7 +92,7 @@ fun PaperCard(
     }
     Box(
         modifier
-            .shadow(elevation, CardShape, ambientColor = Color(0xFF6B5A3A), spotColor = Color(0xFF6B5A3A))
+            .shadow(elevation, CardShape, ambientColor = Color(0xFF1B4A6B), spotColor = Color(0xFF1B4A6B))
             .drawBehind {
                 drawRect(Brush.linearGradient(listOf(paper, paper, Palette.PaperShade.copy(alpha = 0.6f)),
                     start = Offset.Zero, end = Offset(size.width, size.height)))
@@ -71,11 +102,11 @@ fun PaperCard(
                 }
                 if (ruled) {
                     val top = size.height * 0.2f
-                    drawLine(Palette.Margin.copy(alpha = 0.8f), Offset(0f, top), Offset(size.width, top), strokeWidth = 2.2f)
+                    drawLine(accent.copy(alpha = 0.85f), Offset(0f, top), Offset(size.width, top), strokeWidth = 2.6f)
                     val step = 30.dp.toPx()
                     var y = top + step
                     while (y < size.height - 6f) {
-                        drawLine(Palette.Rule.copy(alpha = 0.55f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.4f)
+                        drawLine(Palette.Rule.copy(alpha = if (paper == Palette.Paper) 0.55f else 0.35f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.4f)
                         y += step
                     }
                 }
@@ -96,6 +127,7 @@ fun FlipCard(
     seed: Int = 0,
     swipeEnabled: Boolean = false,
     onSwipe: (Grade) -> Unit = {},
+    tone: Tone = Tones.Ny,
     front: @Composable BoxScope.() -> Unit,
     back: @Composable BoxScope.() -> Unit,
 ) {
@@ -146,9 +178,15 @@ fun FlipCard(
                 }
         ) {
             if (rotation <= 90f) {
-                PaperCard(Modifier.fillMaxSize(), seed = seed, content = front)
+                PaperCard(Modifier.fillMaxSize(), seed = seed, paper = tone.paper, accent = tone.accent) {
+                    front()
+                    ToneBadge(tone)
+                }
             } else {
-                PaperCard(Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }, seed = seed + 7, content = back)
+                PaperCard(Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }, seed = seed + 7, paper = tone.paper, accent = tone.accent) {
+                    back()
+                    ToneBadge(tone)
+                }
             }
         }
         // Färgad stämpel när man sveper
@@ -182,32 +220,39 @@ fun CardStackBehind(remaining: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** En av de tre högarna: Kan inte / Osäker / Kan. Växer när kort läggs i den. */
+/** Liten etikett uppe till höger på kortet: vilken hög kortet låg i senast. */
 @Composable
-fun Pile(label: String, sub: String, color: Color, count: Int, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val fade = if (enabled) 1f else 0.45f
-    Column(modifier.clickable(enabled = enabled, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.width(92.dp).height(64.dp)) {
-            val layers = count.coerceIn(0, 5)
-            for (i in 0..layers) {
-                PaperCard(
-                    Modifier.align(Alignment.BottomCenter).width(84.dp).height(50.dp)
-                        .offset(y = (-i * 3).dp, x = ((i % 3) - 1).dp)
-                        .rotate(((i * 37) % 7 - 3).toFloat()),
-                    seed = i + label.length * 13, elevation = 2.dp, ruled = false,
-                    paper = if (i == layers) Palette.Paper else Color(0xFFF6F0E2),
-                ) {
-                    if (i == layers) {
-                        Box(Modifier.fillMaxWidth().height(6.dp).align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = fade }.drawBehind { drawRect(color) })
-                        Text(if (count > 0) "$count" else "", Modifier.align(Alignment.Center),
-                            fontFamily = Hand, fontSize = 22.sp, color = Palette.Ink.copy(alpha = fade))
-                    }
-                }
-            }
+fun BoxScope.ToneBadge(tone: Tone) {
+    if (tone == Tones.Ny) return
+    Text(tone.label, color = tone.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 14.dp))
+}
+
+/**
+ * En av de tre högarna (Kan / Osäker / Kan inte), i samma färg som korten i högen.
+ * Högen blir tjockare för varje kort som läggs i den.
+ */
+@Composable
+fun Pile(tone: Tone, line1: String, line2: String, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.height(118.dp).clickable(onClick = onClick)) {
+        val layers = count.coerceIn(0, 4)
+        for (i in layers downTo 1) {
+            PaperCard(
+                Modifier.fillMaxSize().padding(top = 8.dp).offset(x = (i * 2).dp, y = (i * 2).dp).rotate(if (i % 2 == 0) 1.8f else -1.4f),
+                seed = i + tone.label.length * 13, elevation = 2.dp, ruled = false, paper = tone.paper, accent = tone.accent,
+            ) {}
         }
-        Text(label, fontWeight = FontWeight.SemiBold, color = color.copy(alpha = fade), fontSize = 15.sp,
-            modifier = Modifier.padding(top = 6.dp))
-        Text(sub, fontSize = 11.sp, color = Palette.Pencil.copy(alpha = fade))
+        PaperCard(Modifier.fillMaxSize().padding(top = 8.dp), seed = tone.label.length, elevation = 4.dp, ruled = false,
+            paper = tone.paper, accent = tone.accent) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Text(tone.label, color = tone.accent, fontFamily = Hand, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(line1, color = Palette.Ink, fontSize = 13.sp)
+                Text(line2, color = Palette.Pencil, fontSize = 12.sp)
+            }
+            if (count > 0) Box(
+                Modifier.align(Alignment.BottomEnd).padding(8.dp).size(26.dp).clip(CircleShape).background(tone.accent),
+                contentAlignment = Alignment.Center,
+            ) { Text("$count", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        }
     }
 }

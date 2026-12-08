@@ -89,7 +89,7 @@ fun SettingsScreen(speaker: se.dadcoo.glosor.audio.Speaker, onBack: () -> Unit) 
                         Switch(s.remindersOn, { on ->
                             repo.updateSettings { it.copy(remindersOn = on) }; Reminders.scheduleDaily(ctx)
                             if (on && Build.VERSION.SDK_INT >= 33 && !canNotify) perm.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Green))
+                        }, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Ocean))
                     }
                     if (s.remindersOn) {
                         Text("Två korta pass om dagen fungerar bäst – t.ex. efter skolan och på kvällen.", fontSize = 13.sp, color = Palette.Pencil)
@@ -120,7 +120,7 @@ fun SettingsScreen(speaker: se.dadcoo.glosor.audio.Speaker, onBack: () -> Unit) 
                             Text("Använder telefonens egen talsyntes, offline", fontSize = 13.sp, color = Palette.Pencil)
                         }
                         Switch(s.autoSpeak, { on -> repo.updateSettings { it.copy(autoSpeak = on) } },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Palette.Green))
+                            colors = SwitchDefaults.colors(checkedTrackColor = Palette.Ocean))
                     }
                     Text("Nya ord per pass: ${s.newPerSession}", fontWeight = FontWeight.SemiBold)
                     Slider(value = s.newPerSession.toFloat(), onValueChange = { v -> repo.updateSettings { it.copy(newPerSession = v.toInt()) } },
@@ -211,6 +211,6 @@ private fun ToggleRow(title: String, sub: String, checked: Boolean, onChange: (B
             Text(title, fontWeight = FontWeight.Medium)
             Text(sub, fontSize = 12.sp, color = Palette.Pencil)
         }
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Green))
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Ocean))
     }
 }

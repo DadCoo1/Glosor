@@ -117,8 +117,8 @@ fun DeckScreen(
             }
         }
 
-        TabRow(selectedTabIndex = tab, containerColor = Palette.Desk, contentColor = Palette.Green,
-            indicator = { pos -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(pos[tab]), color = Palette.Green) }) {
+        TabRow(selectedTabIndex = tab, containerColor = Palette.Desk, contentColor = Palette.Ocean,
+            indicator = { pos -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(pos[tab]), color = Palette.Ocean) }) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Glosor") })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Djupförståelse") })
         }
@@ -157,9 +157,16 @@ fun DeckScreen(
                 }
                 PaperCard(Modifier.fillMaxWidth().padding(top = 12.dp), seed = 57, elevation = 2.dp, ruled = false) {
                     Column(Modifier.padding(14.dp)) {
-                        Text("Kan på riktigt: $known av ${deck.words.size}", fontFamily = Hand, fontSize = 24.sp, color = Palette.Green)
+                        Text("Kan på riktigt: $known av ${deck.words.size}", fontFamily = Hand, fontSize = 24.sp, color = Palette.Ocean)
                         Text("Ett ord kan man först när alla sju prickarna är gröna:", fontSize = 12.sp, color = Palette.Pencil)
                         Text(se.dadcoo.glosor.data.Checkpoint.values().joinToString(" · ") { it.short }, fontSize = 12.sp, color = Palette.Ink)
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(Tones.Ny, Tones.KanInte, Tones.Osaker, Tones.Kan).forEach { t ->
+                                Box(Modifier.clip(RoundedCornerShape(6.dp)).background(t.paper).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                                    Text(t.label, fontSize = 11.sp, color = t.accent, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -249,11 +256,13 @@ fun DeckScreen(
 
 @Composable
 private fun WordRow(w: Word, onSpeak: () -> Unit, onClick: () -> Unit) {
-    PaperCard(Modifier.fillMaxWidth().clickable(onClick = onClick), seed = w.id.hashCode(), elevation = 2.dp, ruled = false) {
+    val tone = toneFor(w)
+    PaperCard(Modifier.fillMaxWidth().clickable(onClick = onClick), seed = w.id.hashCode(), elevation = 2.dp, ruled = false,
+        paper = tone.paper, accent = tone.accent) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(w.term, fontFamily = Hand, fontSize = 22.sp, color = Palette.Ink)
-                Text(w.translation, fontFamily = Hand, fontSize = 18.sp, color = Palette.Green)
+                Text(w.translation, fontFamily = Hand, fontSize = 18.sp, color = Palette.Ocean)
             }
             MasteryDots(w)
             Spacer(Modifier.width(8.dp))
@@ -287,7 +296,9 @@ private fun DeepTab(deck: se.dadcoo.glosor.data.Deck, speaker: Speaker, onEdit: 
         }
         items(deck.words, key = { it.id }) { w ->
             var more by remember(w.id) { mutableStateOf(false) }
-            PaperCard(Modifier.fillMaxWidth(), seed = w.id.hashCode() + 3, elevation = 3.dp, ruled = false) {
+            val tone = toneFor(w)
+            PaperCard(Modifier.fillMaxWidth(), seed = w.id.hashCode() + 3, elevation = 3.dp, ruled = false,
+                paper = tone.paper, accent = tone.accent) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(w.term, fontFamily = Hand, fontSize = 28.sp, color = Palette.Ink)
@@ -302,7 +313,7 @@ private fun DeepTab(deck: se.dadcoo.glosor.data.Deck, speaker: Speaker, onEdit: 
                         Box(Modifier.size(36.dp).clip(CircleShape).clickable { onEdit(w) },
                             contentAlignment = Alignment.Center) { Text("✏️") }
                     }
-                    Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Green)
+                    Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Ocean)
                     val expl = w.explanation.ifBlank { w.sense?.definition ?: "" }
                     if (expl.isNotBlank()) {
                         Label("Betyder")
@@ -322,7 +333,7 @@ private fun DeepTab(deck: se.dadcoo.glosor.data.Deck, speaker: Speaker, onEdit: 
                     val syn = w.allSynonyms()
                     if (syn.isNotEmpty()) {
                         Label("Synonymer")
-                        Text(syn.joinToString(", "), fontSize = 15.sp, color = Palette.Green)
+                        Text(syn.joinToString(", "), fontSize = 15.sp, color = Palette.Ocean)
                     }
                     Label("Min mening")
                     Text(w.ownSentence.ifBlank { "Ingen än – den kommer i ett träningspass." },
@@ -357,7 +368,7 @@ private fun Label(t: String) {
 private fun BigButtonInline(text: String, onClick: () -> Unit) {
     androidx.compose.material3.Button(
         onClick = onClick,
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Palette.Green),
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Palette.Ocean),
         shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().height(50.dp),
     ) { Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
 }

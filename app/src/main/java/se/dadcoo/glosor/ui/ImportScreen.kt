@@ -155,7 +155,7 @@ fun ImportScreen(
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 PaperCard(Modifier.width(260.dp).height(170.dp), seed = 3) {
                     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = Palette.Green)
+                        CircularProgressIndicator(color = Palette.Ocean)
                         Spacer(Modifier.height(14.dp))
                         Text(progress.ifEmpty { "Läser in …" }, fontFamily = Hand, fontSize = 22.sp)
                     }
