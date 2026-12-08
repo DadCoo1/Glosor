@@ -22,13 +22,31 @@ class Repository private constructor(private val file: File) {
         AppData()
     }
 
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val pending = java.util.concurrent.atomic.AtomicReference<AppData?>(null)
+
+    /** Uppdaterar direkt i minnet; filen skrivs i bakgrunden (senaste versionen vinner). */
     @Synchronized
     fun update(block: (AppData) -> AppData) {
         val next = block(_state.value)
         _state.value = next
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(json.encodeToString(AppData.serializer(), next))
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        if (pending.getAndSet(next) == null) writer.execute { writeLatest() }
+    }
+
+    private fun writeLatest() {
+        val data = pending.getAndSet(null) ?: return
+        try {
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(json.encodeToString(AppData.serializer(), data))
+            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        } catch (e: Exception) {
+            android.util.Log.e("Glosor", "Kunde inte spara", e)
+        }
+    }
+
+    /** Vänta tills allt är sparat (anropas när appen lämnas). */
+    fun flush() {
+        try { writer.submit { writeLatest() }.get(3, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) {}
     }
 
     fun deck(id: String): Deck? = _state.value.decks.firstOrNull { it.id == id }
@@ -48,11 +66,12 @@ class Repository private constructor(private val file: File) {
         })
     }
 
-    fun markPracticed(deckIds: Collection<String>, kind: String) = update { d ->
+    fun markPracticed(deckIds: Collection<String>, kind: String, complete: Boolean = true) = update { d ->
         val today = LocalDate.now().toEpochDay()
         d.copy(
             practiceDays = d.practiceDays + today,
-            decks = d.decks.map { dk -> if (dk.id in deckIds) dk.copy(doneDays = dk.doneDays + (today to kind)) else dk },
+            decks = if (!complete) d.decks
+                    else d.decks.map { dk -> if (dk.id in deckIds) dk.copy(doneDays = dk.doneDays + (today to kind)) else dk },
         )
     }
 

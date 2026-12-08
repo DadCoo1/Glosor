@@ -63,6 +63,13 @@ object AnswerCheck {
         else Result(Grade.KAN_INTE, "Inte riktigt. Rätt svar:")
     }
 
+    /** Närmaste av glosans skrivsätt, som det står i listan (med artikel och versaler). */
+    fun closestFull(answer: String, expected: String): String {
+        val a = norm(answer)
+        val parts = expected.split('/', ',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+        return parts.minByOrNull { levenshtein(norm(it), a) } ?: expected.trim()
+    }
+
     /** Närmaste rätta stavning (av alternativen) till svaret. */
     fun closest(answer: String, expected: String): String {
         val a = norm(answer)

@@ -103,7 +103,8 @@ fun HomeScreen(
 
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Reminders.scheduleDaily(ctx) }
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx) && data.settings.remindersOn) {
+        if (Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx) && data.settings.remindersOn && !data.settings.askedNotifications) {
+            repo.updateSettings { it.copy(askedNotifications = true) }
             notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }

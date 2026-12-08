@@ -126,9 +126,11 @@ fun StudyScreen(
     fun wordOf(step: Step): Word? = data.decks.firstOrNull { it.id == step.deckId }?.words?.firstOrNull { it.id == step.wordId }
     fun langOf(step: Step) = data.decks.firstOrNull { it.id == step.deckId }?.lang ?: "eng"
 
-    fun finish() {
+    fun finish(complete: Boolean = true) {
+        if (finished) return
         val ids = queue.map { it.deckId }.toSet().ifEmpty { deckIds.toSet() }
-        repo.markPracticed(ids, kind.key)
+        // Ett avbrutet pass räknas för sviten men inte som dagens pass
+        repo.markPracticed(ids, kind.key, complete || index + 1 >= queue.size * 0.7)
         val soon = System.currentTimeMillis() + 15 * Scheduler.MINUTE
         val anySoon = repo.state.value.decks.filter { it.id in ids }.any { d ->
             d.words.any { w -> w.introduced && w.producera.step <= 1 && (w.producera.dueAt in 1..soon || w.forsta.dueAt in 1..soon) }
@@ -184,7 +186,7 @@ fun StudyScreen(
 
     Column(Modifier.fillMaxSize().background(Palette.Desk).systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (!finished && index > 0) finish() else onClose() }) {
+            IconButton(onClick = { if (!finished && index > 0) finish(complete = false) else onClose() }) {
                 Icon(Icons.Filled.Close, contentDescription = "Avsluta")
             }
             Text(
@@ -213,6 +215,8 @@ fun StudyScreen(
             transitionSpec = { (slideInVertically(tween(320)) { it / 3 } + fadeIn(tween(320))) togetherWith fadeOut(tween(120)) },
             label = "step", modifier = Modifier.weight(1f),
         ) { i ->
+            // Bara det aktuella kortet får registrera svar (inte det som håller på att animeras bort)
+            fun live(block: () -> Unit) { if (i == index && !finished) block() }
             val s = queue.getOrNull(i) ?: return@AnimatedContent
             val w = wordOf(s) ?: return@AnimatedContent
             val lang = langOf(s)
@@ -220,25 +224,27 @@ fun StudyScreen(
             val remaining = queue.size - i - 1
             val ctxCard = CardCtx(w, lang, langName, i, remaining, speaker, st)
             when (s) {
-                is Step.Intro -> IntroStep(ctxCard) {
+                is Step.Intro -> IntroStep(ctxCard) { live {
                     val now = System.currentTimeMillis()
-                    repo.updateWord(s.deckId, w.copy(introduced = true, heard = true,
-                        producera = w.producera.copy(dueAt = now), forsta = w.forsta.copy(dueAt = now),
-                        hora = w.hora.copy(dueAt = Scheduler.dayStart(Scheduler.today() + 1))))
+                    val cur = repo.deck(s.deckId)?.words?.firstOrNull { it.id == s.wordId } ?: w
+                    repo.updateWord(s.deckId, cur.copy(introduced = true, heard = true, learnedAt = if (cur.learnedAt > 0) cur.learnedAt else now,
+                        producera = cur.producera.copy(dueAt = now), forsta = cur.forsta.copy(dueAt = now),
+                        hora = cur.hora.copy(dueAt = Scheduler.dayStart(Scheduler.today() + 1))))
                     next()
-                }
-                is Step.Recall -> RecallStep(ctxCard, s.dir, Triple(kanInte, osaker, kan)) { g -> grade(s, s.dir, g, s.requeue) }
-                is Step.Write -> WriteStep(ctxCard, s.mock, s.dictation) { r ->
+                } }
+                is Step.Recall -> RecallStep(ctxCard, s.dir, Triple(kanInte, osaker, kan)) { g -> live { grade(s, s.dir, g, s.requeue) } }
+                is Step.Write -> WriteStep(ctxCard, s.mock, s.dictation) { r -> live {
                     grade(s, if (s.dictation) Direction.HORA else Direction.PRODUCERA, r.grade, s.requeue, spelledExact = r.exact)
-                }
-                is Step.Pronounce -> PronounceStep(ctxCard, listener) { g -> bump(s, g) { it.copy(pronouncedOk = it.pronouncedOk + 1) } }
-                is Step.Synonym -> SynonymStep(ctxCard, Triple(kanInte, osaker, kan)) { g -> bump(s, g) { it.copy(synonymOk = it.synonymOk + 1) } }
-                is Step.Cloze -> ClozeStep(ctxCard, s.sentence) { g -> bump(s, g) { it.copy(contextOk = it.contextOk + 1) } }
-                is Step.Gender -> GenderStep(ctxCard) { g -> bump(s, g) { it.copy(genderOk = it.genderOk + 1) } }
-                is Step.Sentence -> SentenceStep(ctxCard, onSave = { text ->
-                    if (text.isNotBlank()) repo.updateWord(s.deckId, w.copy(ownSentence = text.trim()))
+                } }
+                is Step.Pronounce -> PronounceStep(ctxCard, listener) { g -> live { bump(s, g) { it.copy(pronouncedOk = it.pronouncedOk + 1) } } }
+                is Step.Synonym -> SynonymStep(ctxCard, Triple(kanInte, osaker, kan)) { g -> live { bump(s, g) { it.copy(synonymOk = it.synonymOk + 1) } } }
+                is Step.Cloze -> ClozeStep(ctxCard, s.sentence, onSkip = { live { next() } }) { g -> live { bump(s, g) { it.copy(contextOk = it.contextOk + 1) } } }
+                is Step.Gender -> GenderStep(ctxCard) { g -> live { bump(s, g) { it.copy(genderOk = it.genderOk + 1) } } }
+                is Step.Sentence -> SentenceStep(ctxCard, onSave = { text -> live {
+                    val cur = repo.deck(s.deckId)?.words?.firstOrNull { it.id == s.wordId } ?: w
+                    if (text.isNotBlank()) repo.updateWord(s.deckId, cur.copy(ownSentence = text.trim()))
                     next()
-                }, onSkip = { next() })
+                } }, onSkip = { live { next() } })
             }
         }
     }
@@ -472,8 +478,8 @@ private fun WriteStep(c: CardCtx, mock: Boolean, dictation: Boolean = false, onD
     }
     val synonyms = if (c.settings.synonymMode && !mock) w.allSynonyms() else emptyList()
     val r0 = result
-    val correct = if (r0?.article == true) w.term.split('/', ',', ';').first().trim() else AnswerCheck.closest(text, w.term)
-    val tone = remember(c.seed) { toneFor(w, Direction.PRODUCERA) }
+    val correct = if (r0?.article == true) w.term.split('/', ',', ';').first().trim() else AnswerCheck.closestFull(text, w.term)
+    val tone = remember(c.seed) { toneFor(w, if (dictation) Direction.HORA else Direction.PRODUCERA) }
     // Rättstavning: efter ett fel skriver man av rätt stavning en gång innan man går vidare
     val mustCopy = !mock && r0 != null && !r0.exact && !r0.synonym
     val copyOk = AnswerCheck.norm(copy) == AnswerCheck.norm(correct)
@@ -680,13 +686,13 @@ private fun SynonymStep(c: CardCtx, counts: Triple<Int, Int, Int>, onGrade: (Gra
 
 /** Djupförståelse: ordet i ett sammanhang – fyll i luckan. */
 @Composable
-private fun ClozeStep(c: CardCtx, sentence: String, onGrade: (Grade) -> Unit) {
+private fun ClozeStep(c: CardCtx, sentence: String, onSkip: () -> Unit, onGrade: (Grade) -> Unit) {
     val w = c.w
     val split = remember(sentence) { SessionBuilder.clozeSplit(sentence, w.term) }
     var field by remember(c.seed) { mutableStateOf(TextFieldValue("")) }
     val text = field.text
     var result by remember(c.seed) { mutableStateOf<Grade?>(null) }
-    if (split == null) { LaunchedEffect(c.seed) { onGrade(Grade.OSAKER) }; return }
+    if (split == null) { LaunchedEffect(c.seed) { onSkip() }; return }
     val answer = split.second
     fun check() {
         if (result != null) return

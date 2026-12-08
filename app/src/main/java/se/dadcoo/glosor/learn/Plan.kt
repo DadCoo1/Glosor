@@ -203,7 +203,7 @@ object SessionBuilder {
             Kind.SPELL -> {
                 val d = decks.first()
                 val ws = words(d).filter { it.introduced }
-                ws.sortedByDescending { weakness(it) }.take(6).forEach { steps += Step.Recall(d.id, it.id, Direction.PRODUCERA, "Svåra ord") }
+                if (!s.spellingMode) ws.sortedByDescending { weakness(it) }.take(6).forEach { steps += Step.Recall(d.id, it.id, Direction.PRODUCERA, "Svåra ord") }
                 ws.shuffled().forEach { steps += Step.Write(d.id, it.id, "Rättstavning") }
                 extras(d, ws, pron = 4, syn = 2, cloze = 3, sentence = 2)
             }

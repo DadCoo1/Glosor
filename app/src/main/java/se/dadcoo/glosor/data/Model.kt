@@ -73,6 +73,8 @@ data class Word(
     val synonymOk: Int = 0,
     val contextOk: Int = 0,
     val heard: Boolean = false,
+    /** När ordet lärdes in (millisekunder), för "minnas flera veckor senare" */
+    val learnedAt: Long = 0L,
 ) {
     fun review(d: Direction) = when (d) {
         Direction.FORSTA -> forsta
@@ -122,7 +124,8 @@ data class Word(
         Checkpoint.UTTALA to (pronouncedOk >= 1),
         Checkpoint.STAVA to (spelledOk >= 2),
         Checkpoint.MENING to (ownSentence.isNotBlank() && containsWord(ownSentence, term)),
-        Checkpoint.MINNAS to (producera.step >= 5 && forsta.step >= 4),
+        Checkpoint.MINNAS to (producera.step >= 5 && forsta.step >= 4 &&
+            (learnedAt == 0L || System.currentTimeMillis() - learnedAt >= 14L * 24 * 60 * 60 * 1000)),
     )
 
     fun missing(c: Checkpoint) = checkpoints().first { it.first == c }.second.not()
@@ -191,6 +194,8 @@ data class Settings(
     val deepMode: Boolean = true,
     /** Uttalsträning i passen */
     val pronunciation: Boolean = true,
+    /** Har frågat om notisbehörighet */
+    val askedNotifications: Boolean = false,
     /** Stavningsläge: skriv svaret på kortet innan det vänds (och diktamen i hörövningen) */
     val spellingMode: Boolean = false,
 )

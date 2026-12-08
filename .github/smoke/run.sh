@@ -5,6 +5,11 @@ P=se.dadcoo.glosor
 OUT=smoke-out; mkdir -p $OUT
 APK=app/build/outputs/apk/debug/app-debug.apk
 adb wait-for-device
+# Vänta tills emulatorn verkligen startat och dölj systemets "svarar inte"-rutor
+adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+sleep 25
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb install -r $APK
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb logcat -c
@@ -13,11 +18,19 @@ shot() { adb exec-out screencap -p > $OUT/$1.png; }
 ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml; }
 # Tryck på första elementet vars text innehåller $1
 tap_text() {
+  dismiss
   local b=$(ui | tr '>' '\n' | grep -F "text=\"$1" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
   if [ -z "$b" ]; then echo "HITTADE INTE: $1"; return 1; fi
   set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 2
 }
-texts() { ui | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -40; }
+dismiss() {
+  local x=$(ui)
+  if echo "$x" | grep -q "isn't responding"; then
+    local b=$(echo "$x" | tr '>' '\n' | grep -F 'text="Wait"' | head -1 | grep -o '[0-9]*' | tr '\n' ' ')
+    set -- $b; [ -n "$1" ] && adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 2
+  fi
+}
+texts() { dismiss; ui | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -40; }
 crashed() { adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" >/dev/null; }
 
 # 1. Första start, utan data

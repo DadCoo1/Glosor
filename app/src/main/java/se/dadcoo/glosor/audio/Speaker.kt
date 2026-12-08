@@ -22,8 +22,15 @@ class Speaker(ctx: Context) {
     }
 
     /** Finns en röst för språket? (null = talsyntesen har inte startat än) */
+    private val voiceCache = HashMap<String, Boolean>()
+
     fun hasVoice(lang: String): Boolean? {
         if (!ready) return null
+        voiceCache[lang]?.let { return it }
+        return checkVoice(lang).also { voiceCache[lang] = it }
+    }
+
+    private fun checkVoice(lang: String): Boolean {
         val r = tts.isLanguageAvailable(locale(lang))
         if (r >= TextToSpeech.LANG_AVAILABLE) return true
         return lang == "eng" && tts.isLanguageAvailable(Locale.US) >= TextToSpeech.LANG_AVAILABLE

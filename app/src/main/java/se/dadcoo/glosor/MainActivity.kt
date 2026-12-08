@@ -44,7 +44,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var speaker: Speaker
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Appen är alltid ljus: mörka ikoner i statusfältet även när telefonen har mörkt läge
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         speaker = Speaker(this)
         handleShare(intent)
@@ -54,6 +58,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        se.dadcoo.glosor.data.Repository.get(this).flush()
     }
 
     override fun onDestroy() {
@@ -116,7 +125,8 @@ class MainActivity : ComponentActivity() {
             Screen.Home -> HomeScreen(
                 onStart = { p ->
                     val ids = p.deck?.let { listOf(it.id) }
-                        ?: se.dadcoo.glosor.data.Repository.get(this).state.value.decks.filter { !it.archived }.map { it.id }
+                        ?: se.dadcoo.glosor.data.Repository.get(this).state.value.decks
+                            .filter { !it.archived && se.dadcoo.glosor.learn.Planner.kindFor(it) == Kind.REVIEW }.map { it.id }
                     screen = Screen.Study(p.kind, ids)
                 },
                 onOpenDeck = { screen = Screen.Deck(it) },

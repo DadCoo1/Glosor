@@ -38,9 +38,15 @@ object Scheduler {
         var lapses = r.lapses
         when (g) {
             Grade.KAN -> {
+                val planned = DAYS[step] ?: 0L
+                val elapsedDays = (now - r.lastAt) / (24 * 60 * MINUTE).toDouble()
                 if (early) {
                     // Extra träning före utsatt tid ska inte blåsa upp intervallet
                     due = r.dueAt
+                } else if (step >= 2 && r.lastAt > 0 && elapsedDays < planned * 0.6) {
+                    // Intervallet kortades (daglig träning inför förhöret): ordet sitter, men steget flyttas
+                    // inte upp förrän det verkligen klarat det längre uppehållet.
+                    due = dueForStep(step, now)
                 } else {
                     step = (step + 1).coerceAtMost(MAX_STEP)
                     due = dueForStep(step, now)
