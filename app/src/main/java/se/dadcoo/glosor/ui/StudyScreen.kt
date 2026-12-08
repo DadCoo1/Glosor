@@ -903,13 +903,15 @@ fun GenderLine(w: Word) {
     )
 }
 
-/** Le eller la? Genus är en del av glosan på franska. */
+/** Un eller une? Genus är en del av glosan på franska (un/une fungerar även för ord som börjar på vokal). */
 @Composable
 private fun GenderStep(c: CardCtx, onGrade: (Grade) -> Unit) {
     val w = c.w
     var answer by remember(c.seed) { mutableStateOf<String?>(null) }
     val correct = w.gender
     val bare = se.dadcoo.glosor.data.Dictionary.frArticle(w.term)?.let { w.term.trim().substring(it.length).trim() } ?: w.term
+    val right = if (correct == "m") "un" else "une"
+    val definite = w.frDisplayArticle() ?: (if (correct == "m") "le" else "la")
     val tone = remember(c.seed) { toneFor(w) }
     StepColumn {
         CardArea(c.remaining) {
@@ -917,28 +919,29 @@ private fun GenderStep(c: CardCtx, onGrade: (Grade) -> Unit) {
                 SideLabel("Genus")
                 Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val a = answer
-                    val art = if (a == null) "___" else if (correct == "m") "le" else "la"
                     Text(buildAnnotatedString {
                         withStyle(SpanStyle(color = when { a == null -> Palette.Pencil; correct == "m" -> Palette.Masc; else -> Palette.Fem },
-                            fontWeight = FontWeight.Bold)) { append("$art ") }
+                            fontWeight = FontWeight.Bold)) { append(if (a == null) "___ " else "$right ") }
                         append(bare)
                     }, fontFamily = Hand, fontSize = 40.sp, color = Palette.Ink, textAlign = TextAlign.Center)
                     Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Pencil)
                     if (a != null) Text(
-                        if (a == correct) "Rätt! " + se.dadcoo.glosor.data.genderLabel(correct) else "Det heter ${if (correct == "m") "le" else "la"} – " + se.dadcoo.glosor.data.genderLabel(correct),
-                        color = if (a == correct) Palette.Kan else Palette.KanInte, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                        (if (a == correct) "Rätt! " else "Det heter $right $bare – ") +
+                            se.dadcoo.glosor.data.genderLabel(correct) + " ($definite${if (definite.endsWith("'")) "" else " "}$bare)",
+                        color = if (a == correct) Palette.Kan else Palette.KanInte, fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                 }
-                SpeakButtons((if (correct == "m") "le " else "la ") + bare, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                SpeakButtons("$right $bare", c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
             }
         }
         val a = answer
         if (a == null) {
-            Text("Är ordet maskulinum (le) eller femininum (la)?", color = Palette.Pencil, textAlign = TextAlign.Center,
+            Text("Är ordet maskulinum (un) eller femininum (une)?", color = Palette.Pencil, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp))
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GradeButton("le", Palette.Masc, Modifier.weight(1f)) { answer = "m"; c.speaker.speak("le " + bare, c.lang) }
-                GradeButton("la", Palette.Fem, Modifier.weight(1f)) { answer = "f"; c.speaker.speak("la " + bare, c.lang) }
+                GradeButton("un", Palette.Masc, Modifier.weight(1f)) { answer = "m"; c.speaker.speak("un $bare", c.lang) }
+                GradeButton("une", Palette.Fem, Modifier.weight(1f)) { answer = "f"; c.speaker.speak("une $bare", c.lang) }
             }
         } else {
             BigButton("Nästa") { onGrade(if (a == correct) Grade.KAN else Grade.KAN_INTE) }

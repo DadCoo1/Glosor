@@ -112,7 +112,7 @@ sealed interface Step {
     data class Cloze(override val deckId: String, override val wordId: String, val sentence: String,
                      override val phase: String = "I ett sammanhang") : Step
     /** Franska: le eller la? (genus) */
-    data class Gender(override val deckId: String, override val wordId: String, override val phase: String = "Le eller la?") : Step
+    data class Gender(override val deckId: String, override val wordId: String, override val phase: String = "Un eller une?") : Step
     data class Sentence(override val deckId: String, override val wordId: String, override val phase: String = "Egen mening") : Step
 }
 
