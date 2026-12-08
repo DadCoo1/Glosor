@@ -28,7 +28,7 @@ object Dictionary {
     }
 
     private fun loadExamples(ctx: Context): Map<String, String> = examples ?: synchronized(this) {
-        examples ?: loadTsv(ctx, "dict/ex.tsv.gz").also { examples = it }
+        examples ?: loadTsv(ctx, "dict/ex.dict").also { examples = it }
     }
 
     /** Riktiga meningar med ordet (Brown-korpusen, Gutenberg och WordNet). */
@@ -40,7 +40,7 @@ object Dictionary {
 
     private fun load(ctx: Context): Map<String, String> = map ?: synchronized(this) {
         map ?: HashMap<String, String>(90_000).also { m ->
-            GZIPInputStream(ctx.assets.open("dict/en.tsv.gz")).bufferedReader().useLines { lines ->
+            GZIPInputStream(ctx.assets.open("dict/en.dict")).bufferedReader().useLines { lines ->
                 lines.forEach { line ->
                     val tab = line.indexOf('\t')
                     if (tab > 0) m[line.substring(0, tab)] = line.substring(tab + 1)

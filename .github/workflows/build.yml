@@ -36,6 +36,12 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/zipalign -c -P 16 -v 4 app/build/outputs/apk/release/app-release.apk | grep -E "lib/.*[.]so" | head -20
           $BT/zipalign -c -P 16 4 app/build/outputs/apk/release/app-release.apk
+      - name: Check assets in APK
+        run: |
+          for f in assets/dict/en.dict assets/dict/ex.dict assets/tessdata/eng.traineddata assets/tessdata/swe.traineddata; do
+            unzip -l app/build/outputs/apk/release/app-release.apk | grep -q " $f$" || { echo "SAKNAS I APK: $f"; exit 1; }
+          done
+          echo "Alla filer finns med"
       - name: Show signing certificate
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)

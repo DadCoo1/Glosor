@@ -50,7 +50,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    androidResources { noCompress += "traineddata" }
+    androidResources { noCompress += listOf("traineddata", "dict") }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
 
