@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.padding
 import se.dadcoo.glosor.audio.Speaker
 import se.dadcoo.glosor.learn.Kind
 import se.dadcoo.glosor.ui.DeckScreen
@@ -68,7 +70,37 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun CrashDialog() {
+        var report by androidx.compose.runtime.remember { mutableStateOf(CrashLog.pending(this)) }
+        val text = report ?: return
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { CrashLog.clear(this); report = null },
+            title = { androidx.compose.material3.Text("Appen kraschade förra gången") },
+            text = {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    androidx.compose.material3.Text("Kopiera felrapporten och klistra in den till den som bygger appen. Den innehåller inga glosor eller personuppgifter.")
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        androidx.compose.material3.Text(text, fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            modifier = androidx.compose.ui.Modifier.padding(top = androidx.compose.ui.unit.Dp(8f)))
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
+                    android.widget.Toast.makeText(this, "Felrapporten är kopierad", android.widget.Toast.LENGTH_SHORT).show()
+                }) { androidx.compose.material3.Text("Kopiera") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { CrashLog.clear(this); report = null }) { androidx.compose.material3.Text("Stäng") }
+            },
+        )
+    }
+
+    @Composable
     private fun App() {
+        CrashDialog()
         val current = screen
         BackHandler(enabled = current != Screen.Home) {
             screen = when (current) {
