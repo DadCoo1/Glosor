@@ -90,12 +90,14 @@ fun DeckScreen(
     val known = Scheduler.knownCount(deck)
 
     // Hämta förklaringar, exempel och synonymer ur den inbyggda ordboken för nya ord
-    LaunchedEffect(deck.words.count { !it.lookedUp }) {
-        if (deck.lang == "eng" && deck.words.any { !it.lookedUp }) {
+    LaunchedEffect(deck.words.count { Dictionary.needs(it) }) {
+        if (deck.lang == "eng" && deck.words.any { Dictionary.needs(it) }) {
             val enriched = withContext(Dispatchers.Default) { Dictionary.enrich(ctx, deck) }
             repo.update { d -> d.copy(decks = d.decks.map { dk ->
                 if (dk.id != deck.id) dk else dk.copy(words = dk.words.map { w ->
-                    if (w.lookedUp) w else enriched.words.firstOrNull { it.id == w.id }?.let { e -> w.copy(senses = e.senses, lookedUp = true) } ?: w
+                    if (!Dictionary.needs(w)) w else enriched.words.firstOrNull { it.id == w.id }?.let { e ->
+                        w.copy(senses = e.senses, senseIdx = e.senseIdx, corpusExamples = e.corpusExamples, lookedUp = true, dictVersion = e.dictVersion)
+                    } ?: w
                 })
             }) }
         }
@@ -319,8 +321,7 @@ private fun DeepTab(deck: se.dadcoo.glosor.data.Deck, speaker: Speaker, onEdit: 
                         Label("Betyder")
                         Text(expl, fontSize = 15.sp, color = Palette.Ink)
                     }
-                    val sentences = (listOf(w.example) + (w.sense?.examples ?: emptyList()))
-                        .filter { it.isNotBlank() }.distinct().take(3)
+                    val sentences = w.contextSentences().filter { it != w.ownSentence }.take(4)
                     if (sentences.isNotEmpty()) {
                         Label("I ett sammanhang")
                         sentences.forEach { ex ->

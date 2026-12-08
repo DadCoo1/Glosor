@@ -83,6 +83,22 @@ fun HomeScreen(
     var sheet by remember { mutableStateOf(false) }
     var photoUri by remember { mutableStateOf<Uri?>(null) }
 
+    // Ge alla listor (även äldre) förklaringar och exempelmeningar ur den inbyggda ordboken
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            repo.state.value.decks.filter { d -> d.lang == "eng" && d.words.any { se.dadcoo.glosor.data.Dictionary.needs(it) } }.forEach { deck ->
+                val e = se.dadcoo.glosor.data.Dictionary.enrich(ctx, deck)
+                repo.update { d -> d.copy(decks = d.decks.map { dk ->
+                    if (dk.id != deck.id) dk else dk.copy(words = dk.words.map { w ->
+                        if (!se.dadcoo.glosor.data.Dictionary.needs(w)) w else e.words.firstOrNull { it.id == w.id }?.let { x ->
+                            w.copy(senses = x.senses, senseIdx = x.senseIdx, corpusExamples = x.corpusExamples, lookedUp = true, dictVersion = x.dictVersion)
+                        } ?: w
+                    })
+                }) }
+            }
+        }
+    }
+
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Reminders.scheduleDaily(ctx) }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx) && data.settings.remindersOn) {

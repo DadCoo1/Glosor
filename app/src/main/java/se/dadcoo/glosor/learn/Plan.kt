@@ -118,8 +118,9 @@ object SessionBuilder {
 
     /** En mening där ordet förekommer, för lucktext. */
     fun clozeSentence(w: Word): String? =
-        (listOf(w.example) + w.senses.flatMap { it.examples } + listOf(w.ownSentence))
-            .firstOrNull { it.isNotBlank() && clozeSplit(it, w.term) != null }
+        (listOf(w.example) + w.contextSentences().shuffled())
+            .firstOrNull { it.isNotBlank() && it != w.ownSentence && clozeSplit(it, w.term) != null }
+            ?: w.ownSentence.takeIf { it.isNotBlank() && clozeSplit(it, w.term) != null }
 
     /** Delar meningen runt ordet: (före, ordet som står i meningen, efter) */
     fun clozeSplit(sentence: String, term: String): Triple<String, String, String>? {

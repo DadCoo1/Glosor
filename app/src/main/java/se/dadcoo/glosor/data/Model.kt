@@ -53,6 +53,10 @@ data class Word(
     val senses: List<Sense> = emptyList(),
     val senseIdx: Int = 0,
     val lookedUp: Boolean = false,
+    /** Riktiga exempelmeningar med ordet (ur inbyggd meningssamling) */
+    val corpusExamples: List<String> = emptyList(),
+    /** Version av ordboken som ordet slogs upp i – ny version = slå upp igen */
+    val dictVersion: Int = 0,
     val introduced: Boolean = false,
     val forsta: Review = Review(),
     val producera: Review = Review(),
@@ -83,11 +87,17 @@ data class Word(
         (extraSynonyms + (sense?.synonyms ?: emptyList()))
             .map { it.trim() }.filter { it.isNotEmpty() && !it.equals(term, true) }.distinct()
 
-    /** Bästa meningen att visa på gloskortet: egen mening, läxans exempel eller ordbokens. */
+    /** Alla meningar där ordet förekommer: egen, läxans, ordbokens och meningssamlingens. */
+    fun contextSentences(): List<String> =
+        (listOf(ownSentence, example) + (sense?.examples ?: emptyList()) + corpusExamples +
+            senses.flatMap { it.examples })
+            .filter { it.isNotBlank() && containsWord(it, term) }.distinct()
+
+    /** Bästa meningen att visa på gloskortet. */
     fun contextSentence(): String = when {
         ownSentence.isNotBlank() -> ownSentence
         example.isNotBlank() -> example
-        else -> sense?.examples?.firstOrNull { containsWord(it, term) } ?: ""
+        else -> contextSentences().firstOrNull() ?: ""
     }
 
     /** Punkt 6 – "När kan man verkligen en glosa?" */
