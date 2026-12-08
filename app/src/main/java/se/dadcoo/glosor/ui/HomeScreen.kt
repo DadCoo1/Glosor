@@ -85,7 +85,7 @@ fun HomeScreen(
 
     // Ge alla listor (även äldre) förklaringar och exempelmeningar ur den inbyggda ordboken
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             repo.state.value.decks.filter { d -> d.lang == "eng" && d.words.any { se.dadcoo.glosor.data.Dictionary.needs(it) } }.forEach { deck ->
                 val e = se.dadcoo.glosor.data.Dictionary.enrich(ctx, deck)
                 repo.update { d -> d.copy(decks = d.decks.map { dk ->
@@ -96,7 +96,7 @@ fun HomeScreen(
                     })
                 }) }
             }
-        }
+        } } catch (e: Throwable) { android.util.Log.w("Glosor", "Ordboksuppslag misslyckades", e) }
     }
 
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Reminders.scheduleDaily(ctx) }

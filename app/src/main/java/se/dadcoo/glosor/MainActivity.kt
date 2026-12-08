@@ -14,6 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import se.dadcoo.glosor.audio.Speaker
 import se.dadcoo.glosor.learn.Kind
 import se.dadcoo.glosor.ui.DeckScreen
@@ -69,38 +74,35 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Visas i stället för appen efter en krasch, så att felet går att kopiera även om det sker vid start. */
     @Composable
-    private fun CrashDialog() {
-        var report by androidx.compose.runtime.remember { mutableStateOf(CrashLog.pending(this)) }
-        val text = report ?: return
+    private fun CrashScreen(text: String, onContinue: () -> Unit) {
         val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { CrashLog.clear(this); report = null },
-            title = { androidx.compose.material3.Text("Appen kraschade förra gången") },
-            text = {
-                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                    androidx.compose.material3.Text("Kopiera felrapporten och klistra in den till den som bygger appen. Den innehåller inga glosor eller personuppgifter.")
-                    androidx.compose.foundation.text.selection.SelectionContainer {
-                        androidx.compose.material3.Text(text, fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
-                            modifier = androidx.compose.ui.Modifier.padding(top = androidx.compose.ui.unit.Dp(8f)))
-                    }
-                }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
-                    android.widget.Toast.makeText(this, "Felrapporten är kopierad", android.widget.Toast.LENGTH_SHORT).show()
-                }) { androidx.compose.material3.Text("Kopiera") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { CrashLog.clear(this); report = null }) { androidx.compose.material3.Text("Stäng") }
-            },
-        )
+        androidx.compose.foundation.layout.Column(
+            androidx.compose.ui.Modifier.fillMaxSize().background(se.dadcoo.glosor.ui.Palette.Desk).systemBarsPadding().padding(20.dp)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+        ) {
+            androidx.compose.material3.Text("Appen kraschade förra gången", fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            androidx.compose.material3.Text("Tryck Kopiera och klistra in felrapporten i chatten. Den innehåller inga glosor eller personuppgifter.",
+                modifier = androidx.compose.ui.Modifier.padding(vertical = 10.dp))
+            se.dadcoo.glosor.ui.BigButton("Kopiera felrapporten") {
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
+                android.widget.Toast.makeText(this@MainActivity, "Kopierad", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            androidx.compose.material3.TextButton(onClick = onContinue) { androidx.compose.material3.Text("Fortsätt till appen") }
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                androidx.compose.material3.Text(text, fontSize = 11.sp, modifier = androidx.compose.ui.Modifier.padding(top = 10.dp))
+            }
+        }
     }
 
     @Composable
     private fun App() {
-        CrashDialog()
+        var crash by androidx.compose.runtime.remember { mutableStateOf(CrashLog.pending(this)) }
+        crash?.let { text ->
+            CrashScreen(text) { CrashLog.clear(this); crash = null }
+            return
+        }
         val current = screen
         BackHandler(enabled = current != Screen.Home) {
             screen = when (current) {
