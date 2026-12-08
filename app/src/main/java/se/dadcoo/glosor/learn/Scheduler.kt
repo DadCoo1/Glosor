@@ -71,6 +71,9 @@ object Scheduler {
 
     fun newCount(deck: Deck) = deck.words.count { !it.introduced }
 
+    /** Antal ord där alla punkter i "När kan man verkligen en glosa?" är uppfyllda. */
+    fun knownCount(deck: Deck): Int = deck.words.count { it.isKnown() }
+
     /** Andel ord som sitter svenska -> främmande språk i minst ett dygn. */
     fun readiness(deck: Deck): Float =
         if (deck.words.isEmpty()) 0f else deck.words.count { it.producera.step >= 2 }.toFloat() / deck.words.size

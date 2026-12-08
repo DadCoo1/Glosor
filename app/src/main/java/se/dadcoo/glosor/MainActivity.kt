@@ -25,7 +25,8 @@ sealed interface Screen {
     data object Home : Screen
     data object Settings : Screen
     data class Deck(val id: String) : Screen
-    data class Import(val uris: List<Uri>, val text: String?, val deckId: String? = null, val token: Long = System.nanoTime()) : Screen
+    data class Import(val uris: List<Uri>, val text: String?, val deckId: String? = null, val manual: Boolean = false,
+                      val token: Long = System.nanoTime()) : Screen
     data class Study(val kind: Kind, val deckIds: List<String>, val onlyWordIds: Set<String>? = null,
                      val back: Screen = Home, val token: Long = System.nanoTime()) : Screen
 }
@@ -85,18 +86,19 @@ class MainActivity : ComponentActivity() {
                 },
                 onOpenDeck = { screen = Screen.Deck(it) },
                 onImport = { uris, text -> screen = Screen.Import(uris, text) },
+                onManual = { screen = Screen.Import(emptyList(), null, manual = true) },
                 onSettings = { screen = Screen.Settings },
             )
-            Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Home })
+            Screen.Settings -> SettingsScreen(speaker, onBack = { screen = Screen.Home })
             is Screen.Deck -> DeckScreen(
                 deckId = current.id, speaker = speaker,
                 onBack = { screen = Screen.Home },
                 onStudy = { k -> screen = Screen.Study(k, listOf(current.id), back = current) },
-                onAddMore = { screen = Screen.Import(emptyList(), "", deckId = current.id) },
+                onAddMore = { screen = Screen.Import(emptyList(), null, deckId = current.id, manual = true) },
             )
             is Screen.Import -> androidx.compose.runtime.key(current.token) {
                 ImportScreen(
-                    uris = current.uris, initialText = current.text, existingDeckId = current.deckId,
+                    uris = current.uris, initialText = current.text, existingDeckId = current.deckId, manual = current.manual,
                     onCancel = { screen = current.deckId?.let { Screen.Deck(it) } ?: Screen.Home },
                     onSaved = { id, learnNow ->
                         screen = if (learnNow) Screen.Study(Kind.LEARN, listOf(id), back = Screen.Deck(id)) else Screen.Deck(id)

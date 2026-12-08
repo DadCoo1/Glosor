@@ -5,12 +5,17 @@ import kotlinx.serialization.Serializable
 /** Vilken hög kortet hamnade i efter ett försök. */
 enum class Grade { KAN_INTE, OSAKER, KAN }
 
-/** Riktning: FORSTA = främmande språk -> svenska (läsa/förstå), PRODUCERA = svenska -> främmande språk. */
-enum class Direction { FORSTA, PRODUCERA }
+/**
+ * Riktning:
+ *  FORSTA    = läsa ordet på främmande språk -> förstå (svenska)
+ *  PRODUCERA = svenska -> främmande språk
+ *  HORA      = höra ordet uppläst -> förstå
+ */
+enum class Direction { FORSTA, PRODUCERA, HORA }
 
 @Serializable
 data class Review(
-    /** 0 = ej inlärd, 1 = 10 min, 2 = 1 dag, 3 = 3 dagar, 4 = 7 dagar, 5 = 14 dagar, 6 = 30 dagar, 7 = 60 dagar */
+    /** 0 = ej testad, 1 = 10 min, 2 = 1 dag, 3 = 3 dagar, 4 = 7 dagar, 5 = 14 dagar, 6 = 30 dagar, 7 = 60 dagar */
     val step: Int = 0,
     val dueAt: Long = 0L,
     val reps: Int = 0,
@@ -20,6 +25,15 @@ data class Review(
     val lastGrade: Int = -1,
 )
 
+/** En betydelse ur ordboken (eller egen). */
+@Serializable
+data class Sense(
+    val pos: String = "",
+    val definition: String = "",
+    val examples: List<String> = emptyList(),
+    val synonyms: List<String> = emptyList(),
+)
+
 @Serializable
 data class Word(
     val id: String,
@@ -27,44 +41,103 @@ data class Word(
     val term: String,
     /** Svenska, t.ex. "äventyr" */
     val translation: String,
-    /** Exempelmening från läxan (valfri) */
+    /** Exempelmening från läxan eller egen (visas på gloskortet) */
     val example: String = "",
     /** Barnets egen mening */
     val ownSentence: String = "",
+    /** Egen förklaring (t.ex. på svenska) */
+    val explanation: String = "",
+    /** Egna synonymer utöver ordbokens */
+    val extraSynonyms: List<String> = emptyList(),
+    /** Betydelser från den inbyggda ordboken */
+    val senses: List<Sense> = emptyList(),
+    val senseIdx: Int = 0,
+    val lookedUp: Boolean = false,
     val introduced: Boolean = false,
     val forsta: Review = Review(),
     val producera: Review = Review(),
-    /** Antal gånger ordet stavats helt rätt i skrivläget */
+    val hora: Review = Review(),
+    /** Antal gånger ordet stavats helt rätt utan hjälp */
     val spelledOk: Int = 0,
+    /** Antal gånger ordet uttalats rätt (taligenkänning eller egen bedömning efter jämförelse) */
+    val pronouncedOk: Int = 0,
+    val synonymOk: Int = 0,
+    val contextOk: Int = 0,
     val heard: Boolean = false,
 ) {
-    fun review(d: Direction) = if (d == Direction.FORSTA) forsta else producera
-    fun with(d: Direction, r: Review) = if (d == Direction.FORSTA) copy(forsta = r) else copy(producera = r)
-
-    /** "När kan man verkligen en glosa?" – fem kontrollpunkter, 0..5 */
-    fun masteryPoints(): Int {
-        var p = 0
-        if (forsta.step >= 2) p++                       // förstår när man läser
-        if (producera.step >= 2) p++                    // översätter svenska -> främmande
-        if (spelledOk > 0) p++                          // stavar rätt
-        if (ownSentence.isNotBlank()) p++               // egen mening
-        if (producera.step >= 5 && forsta.step >= 4) p++ // minns veckor senare
-        return p
+    fun review(d: Direction) = when (d) {
+        Direction.FORSTA -> forsta
+        Direction.PRODUCERA -> producera
+        Direction.HORA -> hora
     }
+
+    fun with(d: Direction, r: Review) = when (d) {
+        Direction.FORSTA -> copy(forsta = r)
+        Direction.PRODUCERA -> copy(producera = r)
+        Direction.HORA -> copy(hora = r)
+    }
+
+    val sense: Sense? get() = senses.getOrNull(senseIdx) ?: senses.firstOrNull()
+
+    fun allSynonyms(): List<String> =
+        (extraSynonyms + (sense?.synonyms ?: emptyList()))
+            .map { it.trim() }.filter { it.isNotEmpty() && !it.equals(term, true) }.distinct()
+
+    /** Bästa meningen att visa på gloskortet: egen mening, läxans exempel eller ordbokens. */
+    fun contextSentence(): String = when {
+        ownSentence.isNotBlank() -> ownSentence
+        example.isNotBlank() -> example
+        else -> sense?.examples?.firstOrNull { containsWord(it, term) } ?: ""
+    }
+
+    /** Punkt 6 – "När kan man verkligen en glosa?" */
+    fun checkpoints(): List<Pair<Checkpoint, Boolean>> = listOf(
+        Checkpoint.HORA to (hora.step >= 2),
+        Checkpoint.LASA to (forsta.step >= 2),
+        Checkpoint.OVERSATTA to (producera.step >= 2),
+        Checkpoint.UTTALA to (pronouncedOk >= 1),
+        Checkpoint.STAVA to (spelledOk >= 2),
+        Checkpoint.MENING to (ownSentence.isNotBlank() && containsWord(ownSentence, term)),
+        Checkpoint.MINNAS to (producera.step >= 5 && forsta.step >= 4),
+    )
+
+    fun missing(c: Checkpoint) = checkpoints().first { it.first == c }.second.not()
+
+    /** Kunskap finns först när alla punkterna är uppfyllda. */
+    fun isKnown() = checkpoints().all { it.second }
+}
+
+enum class Checkpoint(val label: String, val short: String) {
+    HORA("Förstå ordet när man hör det", "höra"),
+    LASA("Förstå ordet när man läser det", "läsa"),
+    OVERSATTA("Översätta från svenska", "översätta"),
+    UTTALA("Uttala det korrekt", "uttala"),
+    STAVA("Stava det korrekt", "stava"),
+    MENING("Använda det i en egen mening", "mening"),
+    MINNAS("Minnas det flera veckor senare", "minnas"),
+}
+
+/** Finns ordet (eller dess första fem bokstäver, för böjningar) i meningen? */
+fun containsWord(sentence: String, term: String): Boolean {
+    val base = term.split('/', ',', ';').first().trim().lowercase()
+        .removePrefix("to ").removePrefix("a ").removePrefix("an ").removePrefix("the ").trim()
+    if (base.isEmpty()) return false
+    val s = sentence.lowercase()
+    return s.contains(base) || (base.length >= 6 && s.contains(base.take(base.length - 2)))
 }
 
 @Serializable
 data class Deck(
     val id: String,
     val title: String,
-    /** Tesseract/TTS-kod för språket man lär sig: eng, deu, fra, spa */
+    /** Kod för språket man lär sig: eng, deu, fra, spa */
     val lang: String = "eng",
     val createdAt: Long,
     /** Förhörsdag som epochDay, eller null */
     val testDay: Long? = null,
     val words: List<Word> = emptyList(),
     val archived: Boolean = false,
-    /** epochDay -> genomförd typ av pass ("learn", "recall", "spell", "mock", "quick") */
+    /** epochDay -> genomförd typ av pass */
     val doneDays: Map<Long, String> = emptyMap(),
 )
 
@@ -76,6 +149,12 @@ data class Settings(
     val autoSpeak: Boolean = true,
     val newPerSession: Int = 8,
     val maxCardsPerSession: Int = 30,
+    /** Synonymläge: tränar och godtar synonymer */
+    val synonymMode: Boolean = false,
+    /** Djupförståelse: förklaring och sammanhang på korten + lucktexter i passen */
+    val deepMode: Boolean = true,
+    /** Uttalsträning i passen */
+    val pronunciation: Boolean = true,
 )
 
 @Serializable
@@ -84,7 +163,7 @@ data class AppData(
     val settings: Settings = Settings(),
     /** Dagar (epochDay) då man tränat – för sviten */
     val practiceDays: Set<Long> = emptySet(),
-    val version: Int = 1,
+    val version: Int = 2,
 )
 
 val LANGS = linkedMapOf(

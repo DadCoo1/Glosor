@@ -53,6 +53,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import se.dadcoo.glosor.data.Deck
+import se.dadcoo.glosor.data.Dictionary
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import se.dadcoo.glosor.data.LANGS
 import se.dadcoo.glosor.data.Repository
 import se.dadcoo.glosor.data.Word
@@ -84,12 +90,14 @@ fun ImportScreen(
     uris: List<Uri>,
     initialText: String?,
     existingDeckId: String? = null,
+    manual: Boolean = false,
     onCancel: () -> Unit,
     onSaved: (deckId: String, learnNow: Boolean) -> Unit,
 ) {
     val ctx = LocalContext.current
     val repo = remember { Repository.get(ctx) }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     val existing = remember { existingDeckId?.let { repo.deck(it) } }
 
     var lang by remember { mutableStateOf(existing?.lang ?: "eng") }
@@ -97,8 +105,9 @@ fun ImportScreen(
     var progress by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var raw by remember { mutableStateOf(initialText ?: "") }
-    var showRaw by remember { mutableStateOf(uris.isEmpty() && initialText.isNullOrBlank()) }
-    val rows = remember { mutableStateListOf<EditRow>() }
+    var showRaw by remember { mutableStateOf(!manual && uris.isEmpty() && initialText.isNullOrBlank()) }
+    val rows = remember { mutableStateListOf<EditRow>().apply { if (manual) repeat(3) { add(newRow()) } } }
+    var saving by remember { mutableStateOf(false) }
     val unpaired = remember { mutableStateListOf<String>() }
     val today = LocalDate.now()
     var title by remember {
@@ -138,7 +147,7 @@ fun ImportScreen(
     Column(Modifier.fillMaxSize().background(Palette.Desk).systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onCancel) { Icon(Icons.Filled.ArrowBack, "Tillbaka") }
-            Text(if (existing != null) "Lägg till glosor" else "Nya glosor", fontSize = 20.sp,
+            Text(if (existing != null) "Lägg till glosor" else if (manual) "Skriv in glosor" else "Nya glosor", fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
 
@@ -224,9 +233,17 @@ fun ImportScreen(
             itemsIndexed(rows, key = { _, r -> r.key }) { i, r ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(r.term, { v -> rows[i] = r.copy(term = v) }, singleLine = true,
+                        placeholder = { Text(if (i == 0) "adventure" else "", fontFamily = Hand) },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
                         textStyle = TextStyle(fontFamily = Hand, fontSize = 20.sp), modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     OutlinedTextField(r.translation, { v -> rows[i] = r.copy(translation = v) }, singleLine = true,
+                        placeholder = { Text(if (i == 0) "äventyr" else "", fontFamily = Hand) },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = {
+                            if (i == rows.lastIndex) rows.add(newRow())
+                            focusManager.moveFocus(FocusDirection.Next)
+                        }),
                         textStyle = TextStyle(fontFamily = Hand, fontSize = 20.sp), modifier = Modifier.weight(1f))
                     IconButton(onClick = { rows.removeAt(i) }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Filled.Close, "Ta bort", tint = Palette.Pencil)
@@ -250,15 +267,24 @@ fun ImportScreen(
 
         val valid = rows.filter { it.term.isNotBlank() && it.translation.isNotBlank() }
         Box(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-            BigButton(if (existing != null) "Lägg till ${valid.size} glosor" else "Spara och börja lära in (${valid.size})") {
-                if (valid.isEmpty()) return@BigButton
+            BigButton(when {
+                saving -> "Sparar …"
+                existing != null -> "Lägg till ${valid.size} glosor"
+                else -> "Spara och börja lära in (${valid.size})"
+            }) {
+                if (valid.isEmpty() || saving) return@BigButton
+                saving = true
                 val words = valid.map { Word(UUID.randomUUID().toString(), it.term.trim(), it.translation.trim(), it.example.trim()) }
-                val deck = existing?.let { it.copy(words = it.words + words, lang = lang) } ?: Deck(
+                val base = existing?.let { it.copy(words = it.words + words, lang = lang) } ?: Deck(
                     id = UUID.randomUUID().toString(), title = title.ifBlank { "Glosor" }, lang = lang,
                     createdAt = System.currentTimeMillis(), testDay = testDay, words = words,
                 )
-                repo.upsertDeck(deck)
-                onSaved(deck.id, existing == null)
+                scope.launch {
+                    // Förklaringar, exempelmeningar och synonymer ur den inbyggda ordboken
+                    val deck = try { withContext(Dispatchers.Default) { Dictionary.enrich(ctx, base) } } catch (e: Throwable) { base }
+                    repo.upsertDeck(deck)
+                    onSaved(deck.id, existing == null)
+                }
             }
         }
     }

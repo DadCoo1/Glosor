@@ -70,6 +70,7 @@ fun HomeScreen(
     onStart: (DayPlan) -> Unit,
     onOpenDeck: (String) -> Unit,
     onImport: (uris: List<Uri>, text: String?) -> Unit,
+    onManual: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -163,7 +164,11 @@ fun HomeScreen(
                     sheet = false
                     file.launch(arrayOf("application/pdf", "text/*", "image/*", "application/csv", "text/csv"))
                 }
-                SheetOption("⌨️", "Skriv in eller klistra in", "En glosa per rad") {
+                SheetOption("✍️", "Skriv in själv", "Fyll i ord och översättning rad för rad") {
+                    sheet = false
+                    onManual()
+                }
+                SheetOption("📋", "Klistra in text", "En glosa per rad, t.ex. adventure - äventyr") {
                     sheet = false
                     onImport(emptyList(), "")
                 }
@@ -259,8 +264,10 @@ fun DeckCard(d: Deck, onClick: () -> Unit) {
                 progress = { ready }, color = Palette.Kan, trackColor = Palette.DeskDark,
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
             )
-            Text("${(ready * 100).toInt()} % sitter svenska → ${LANGS[d.lang]?.lowercase() ?: ""}", fontSize = 12.sp,
-                color = Palette.Pencil, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.padding(top = 4.dp)) {
+                Text("${(ready * 100).toInt()} % redo för förhöret", fontSize = 12.sp, color = Palette.Pencil, modifier = Modifier.weight(1f))
+                Text("Kan på riktigt: ${Scheduler.knownCount(d)}/${d.words.size} ⭐", fontSize = 12.sp, color = Palette.Green)
+            }
         }
     }
 }

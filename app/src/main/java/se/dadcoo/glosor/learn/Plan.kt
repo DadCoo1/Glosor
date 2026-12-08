@@ -1,6 +1,7 @@
 package se.dadcoo.glosor.learn
 
 import se.dadcoo.glosor.data.AppData
+import se.dadcoo.glosor.data.Checkpoint
 import se.dadcoo.glosor.data.Deck
 import se.dadcoo.glosor.data.Direction
 import se.dadcoo.glosor.data.Settings
@@ -94,37 +95,73 @@ sealed interface Step {
     val phase: String
 
     data class Intro(override val deckId: String, override val wordId: String, override val phase: String = "Nya glosor") : Step
+    /** Vänd kortet. Riktning HORA = man hör ordet och ska förstå det. */
     data class Recall(override val deckId: String, override val wordId: String, val dir: Direction,
                       override val phase: String, val requeue: Boolean = true) : Step
+    /** Skriv ordet – rättstavning. */
     data class Write(override val deckId: String, override val wordId: String,
                      override val phase: String = "Skriv orden", val requeue: Boolean = true, val mock: Boolean = false) : Step
+    /** Lyssna, säg ordet och jämför. */
+    data class Pronounce(override val deckId: String, override val wordId: String, override val phase: String = "Uttal") : Step
+    /** Ge en synonym. */
+    data class Synonym(override val deckId: String, override val wordId: String, override val phase: String = "Synonymer") : Step
+    /** Lucktext: fyll i ordet i en mening (djupförståelse). */
+    data class Cloze(override val deckId: String, override val wordId: String, val sentence: String,
+                     override val phase: String = "I ett sammanhang") : Step
     data class Sentence(override val deckId: String, override val wordId: String, override val phase: String = "Egen mening") : Step
 }
 
 object SessionBuilder {
 
-    private fun weakness(w: Word) = w.producera.lapses * 3 + w.forsta.lapses * 2 + (7 - w.producera.step) +
-        if (w.producera.lastGrade == 0) 4 else 0
+    private fun weakness(w: Word) = w.producera.lapses * 3 + w.forsta.lapses * 2 + w.hora.lapses + (7 - w.producera.step) +
+        (if (w.producera.lastGrade == 0) 4 else 0) + (if (w.spelledOk < 2) 2 else 0)
+
+    /** En mening där ordet förekommer, för lucktext. */
+    fun clozeSentence(w: Word): String? =
+        (listOf(w.example) + w.senses.flatMap { it.examples } + listOf(w.ownSentence))
+            .firstOrNull { it.isNotBlank() && clozeSplit(it, w.term) != null }
+
+    /** Delar meningen runt ordet: (före, ordet som står i meningen, efter) */
+    fun clozeSplit(sentence: String, term: String): Triple<String, String, String>? {
+        val base = term.split('/', ',', ';').first().trim().lowercase()
+            .removePrefix("to ").removePrefix("a ").removePrefix("an ").removePrefix("the ").trim()
+        if (base.length < 2) return null
+        val m = Regex("(?i)\\b" + Regex.escape(base) + "[a-z]{0,3}\\b").find(sentence) ?: return null
+        return Triple(sentence.substring(0, m.range.first), m.value, sentence.substring(m.range.last + 1))
+    }
 
     fun build(kind: Kind, decks: List<Deck>, s: Settings, onlyWordIds: Set<String>? = null): List<Step> {
         val steps = mutableListOf<Step>()
         val now = System.currentTimeMillis()
         fun words(d: Deck) = d.words.filter { onlyWordIds == null || it.id in onlyWordIds }
         if (decks.isEmpty()) return emptyList()
-        val toLang = decks.firstOrNull()?.let { "Svenska → " + Planner.langName(it) } ?: "Svenska → engelska"
-        val fromLang = decks.firstOrNull()?.let { Planner.langName(it).replaceFirstChar { c -> c.uppercase() } + " → svenska" } ?: "Engelska → svenska"
+        val lname = Planner.langName(decks.first())
+        val toLang = "Svenska → $lname"
+        val fromLang = lname.replaceFirstChar { c -> c.uppercase() } + " → svenska"
+        val listen = "Hör och förstå"
+
+        /** Kompletterande övningar för punkterna i "När kan man en glosa?" som saknas. */
+        fun extras(d: Deck, ws: List<Word>, pron: Int, syn: Int, cloze: Int, sentence: Int) {
+            if (s.pronunciation) ws.filter { it.missing(Checkpoint.UTTALA) }.shuffled().take(pron)
+                .forEach { steps += Step.Pronounce(d.id, it.id) }
+            if (s.synonymMode) ws.filter { it.allSynonyms().isNotEmpty() }.sortedBy { it.synonymOk }.take(syn)
+                .forEach { steps += Step.Synonym(d.id, it.id) }
+            if (s.deepMode) ws.mapNotNull { w -> clozeSentence(w)?.let { w to it } }.sortedBy { it.first.contextOk }.take(cloze)
+                .forEach { (w, sent) -> steps += Step.Cloze(d.id, w.id, sent) }
+            ws.filter { it.missing(Checkpoint.MENING) }.sortedByDescending { weakness(it) }.take(sentence)
+                .forEach { steps += Step.Sentence(d.id, it.id) }
+        }
 
         when (kind) {
             Kind.LEARN -> {
                 val d = decks.first()
                 val fresh = words(d).filter { !it.introduced }
-                // Lär in i små grupper om 5: läs/lyssna -> återkalla direkt
+                // Lär in i små grupper om 5: läs, lyssna, säg högt -> återkalla direkt
                 fresh.chunked(5).forEach { chunk ->
                     chunk.forEach { steps += Step.Intro(d.id, it.id) }
                     chunk.shuffled().forEach { steps += Step.Recall(d.id, it.id, Direction.PRODUCERA, toLang) }
                     chunk.shuffled().forEach { steps += Step.Recall(d.id, it.id, Direction.FORSTA, fromLang) }
                 }
-                // Ord som redan var inlärda men är dags
                 words(d).filter { it.introduced && Scheduler.isDue(it.producera, now) }.shuffled()
                     .forEach { steps += Step.Recall(d.id, it.id, Direction.PRODUCERA, toLang) }
             }
@@ -132,18 +169,17 @@ object SessionBuilder {
                 val d = decks.first()
                 val ws = words(d).filter { it.introduced }
                 ws.shuffled().forEach { steps += Step.Recall(d.id, it.id, Direction.PRODUCERA, toLang) }
+                ws.filter { it.hora.step < 3 }.shuffled().take(10).forEach { steps += Step.Recall(d.id, it.id, Direction.HORA, listen) }
                 ws.filter { it.forsta.step < 3 }.shuffled().forEach { steps += Step.Recall(d.id, it.id, Direction.FORSTA, fromLang) }
                 ws.sortedByDescending { weakness(it) }.take(5).forEach { steps += Step.Write(d.id, it.id) }
-                ws.filter { it.ownSentence.isBlank() }.sortedByDescending { weakness(it) }.take(1)
-                    .forEach { steps += Step.Sentence(d.id, it.id) }
+                extras(d, ws, pron = 3, syn = 3, cloze = 3, sentence = 1)
             }
             Kind.SPELL -> {
                 val d = decks.first()
                 val ws = words(d).filter { it.introduced }
                 ws.sortedByDescending { weakness(it) }.take(6).forEach { steps += Step.Recall(d.id, it.id, Direction.PRODUCERA, "Svåra ord") }
-                ws.shuffled().forEach { steps += Step.Write(d.id, it.id, "Stavning") }
-                ws.filter { it.ownSentence.isBlank() }.sortedByDescending { weakness(it) }.take(2)
-                    .forEach { steps += Step.Sentence(d.id, it.id) }
+                ws.shuffled().forEach { steps += Step.Write(d.id, it.id, "Rättstavning") }
+                extras(d, ws, pron = 4, syn = 2, cloze = 3, sentence = 2)
             }
             Kind.MOCK -> {
                 val d = decks.first()
@@ -158,8 +194,10 @@ object SessionBuilder {
                 val ws = words(d)
                 ws.filter { !it.introduced }.forEach { steps += Step.Intro(d.id, it.id) }
                 (ws.map { Step.Recall(d.id, it.id, Direction.PRODUCERA, toLang) } +
-                    ws.map { Step.Recall(d.id, it.id, Direction.FORSTA, fromLang) }).shuffled()
+                    ws.map { Step.Recall(d.id, it.id, Direction.FORSTA, fromLang) } +
+                    ws.map { Step.Recall(d.id, it.id, Direction.HORA, listen) }).shuffled()
                     .forEach { steps += it }
+                extras(d, ws, pron = 3, syn = 3, cloze = 3, sentence = 1)
             }
             Kind.REVIEW -> {
                 // 10-minuterspasset: nytt -> svenska till främmande utan facit -> skriv -> fel ord -> egen mening
@@ -171,14 +209,15 @@ object SessionBuilder {
                     words(d).filter { it.introduced }.forEach { w ->
                         if (Scheduler.isDue(w.producera, now)) recalls += Step.Recall(d.id, w.id, Direction.PRODUCERA, "Svenska → främmande språk")
                         if (Scheduler.isDue(w.forsta, now)) recalls += Step.Recall(d.id, w.id, Direction.FORSTA, "Till svenska")
+                        if (Scheduler.isDue(w.hora, now)) recalls += Step.Recall(d.id, w.id, Direction.HORA, listen)
                     }
                 }
-                val capped = recalls.shuffled().take(s.maxCardsPerSession)
-                steps += capped
-                val weak = decks.flatMap { d -> words(d).filter { it.introduced && it.producera.lapses > 0 }.map { d to it } }
+                steps += recalls.shuffled().take(s.maxCardsPerSession)
+                val weak = decks.flatMap { d -> words(d).filter { it.introduced && (it.producera.lapses > 0 || it.spelledOk < 2) }.map { d to it } }
                     .sortedByDescending { weakness(it.second) }
-                weak.take(3).forEach { (d, w) -> steps += Step.Write(d.id, w.id) }
-                weak.firstOrNull { it.second.ownSentence.isBlank() }?.let { (d, w) -> steps += Step.Sentence(d.id, w.id) }
+                weak.take(4).forEach { (d, w) -> steps += Step.Write(d.id, w.id) }
+                decks.forEach { d -> extras(d, words(d).filter { it.introduced }, pron = 2, syn = 2, cloze = 2, sentence = 0) }
+                weak.firstOrNull { it.second.missing(Checkpoint.MENING) }?.let { (d, w) -> steps += Step.Sentence(d.id, w.id) }
             }
         }
         return steps

@@ -4,6 +4,8 @@
 
     <!-- Ingen INTERNET-behörighet: appen kan inte nå nätverket. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Bara för uttalskontroll med taligenkänning på enheten, frågas först när den används -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
@@ -12,6 +14,9 @@
         </intent>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

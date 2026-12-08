@@ -10,11 +10,15 @@ Byggd på inlärningsprinciperna: aktiv återkallning, intervallrepetition, dubb
 - **Veckoplan inför förhöret** (räknas bakåt från förhörsdagen):
   lär in samtliga → aktiv återkallning → stavning och svåra ord → simulerat glosförhör → snabb repetition på förhörsdagen → sedan repetition för långtidsminnet.
 - **Dagligt pass (~10 min):** nya ord (läs, lyssna, säg högt) → svenska → engelska utan facit → skriv orden → orden som blev fel → egen mening med det svåraste ordet.
-- **När kan man en glosa?** Fem prickar per ord: förstå (läsa), översätta svenska → främmande, stava, egen mening, minnas efter veckor.
+- **När kan man en glosa?** Sju prickar per ord enligt punkt 6: förstå när man hör det, förstå när man läser det, översätta från svenska, uttala korrekt, stava korrekt (två gånger utan hjälp), egen mening, minnas efter flera veckor. Först när alla är gröna räknas ordet som kunskap (⭐).
+- **Rättstavning:** felaktiga bokstäver markeras, och efter ett fel skriver man av rätt stavning innan man går vidare.
+- **Uttal:** 🔊 och 🐢 (långsamt) på varje kort. Uttalsövning med taligenkänning på enheten om telefonen har den offline, annars lyssna–säg–jämför.
+- **Djupförståelse (kan slås av/på):** förklaring och mening på gloskorten, lucktexter i passen och en egen flik med betydelse, ordet i sammanhang, synonymer, egen mening och andra betydelser.
+- **Synonymläge (av/på):** visar och tränar synonymer och godtar synonymer när man skriver (inte i glosförhöret).
 - **Påminnelser:** på valda tider, bara när det finns något att träna, plus "första minnestestet" 10 minuter efter inlärning.
 
 ## Läsa in glosor
-- Fota läxan, välj bilder, PDF eller textfil, eller klistra in text. Dela en skärmdump till appen fungerar också.
+- Skriv in listan själv rad för rad, fota läxan, välj bilder, PDF eller textfil, eller klistra in text. Dela en skärmdump till appen fungerar också.
 - Textigenkänning med Tesseract (svenska, engelska, tyska, franska, spanska) direkt på telefonen.
 - Kolumner känns igen automatiskt; allt kan rättas innan listan sparas.
 
@@ -25,4 +29,4 @@ För att APK:n ska kunna uppdateras utan avinstallation, lägg in signeringsnyck
 `SIGNING_KEYSTORE_B64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
 Utan dem signeras APK:n med en tillfällig debug-nyckel.
 
-Språkdata: `tessdata_fast` (Apache 2.0). Typsnitt: Patrick Hand (SIL OFL).
+Språkdata: `tessdata_fast` (Apache 2.0). Ordbok: WordNet 3.0 © Princeton University (WordNet-licens), filtrerad till vanliga ord. Typsnitt: Patrick Hand (SIL OFL).

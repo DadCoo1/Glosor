@@ -18,12 +18,24 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import se.dadcoo.glosor.data.Dictionary
+import se.dadcoo.glosor.learn.Scheduler
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -74,6 +86,20 @@ fun DeckScreen(
     var renaming by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Word?>(null) }
     val plan = Planner.planFor(deck)
+    var tab by remember { mutableStateOf(0) }
+    val known = Scheduler.knownCount(deck)
+
+    // Hämta förklaringar, exempel och synonymer ur den inbyggda ordboken för nya ord
+    LaunchedEffect(deck.words.count { !it.lookedUp }) {
+        if (deck.lang == "eng" && deck.words.any { !it.lookedUp }) {
+            val enriched = withContext(Dispatchers.Default) { Dictionary.enrich(ctx, deck) }
+            repo.update { d -> d.copy(decks = d.decks.map { dk ->
+                if (dk.id != deck.id) dk else dk.copy(words = dk.words.map { w ->
+                    if (w.lookedUp) w else enriched.words.firstOrNull { it.id == w.id }?.let { e -> w.copy(senses = e.senses, lookedUp = true) } ?: w
+                })
+            }) }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Palette.Desk).systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -89,6 +115,18 @@ fun DeckScreen(
                     DropdownMenuItem(text = { Text("Ta bort listan", color = Palette.KanInte) }, onClick = { menu = false; confirmDelete = true })
                 }
             }
+        }
+
+        TabRow(selectedTabIndex = tab, containerColor = Palette.Desk, contentColor = Palette.Green,
+            indicator = { pos -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(pos[tab]), color = Palette.Green) }) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Glosor") })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Djupförståelse") })
+        }
+        if (tab == 1) {
+            DeepTab(deck, speaker, onEdit = { editing = it }, onPickSense = { w, i ->
+                repo.updateWord(deck.id, w.copy(senseIdx = i))
+            })
+            return@Column
         }
 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -117,9 +155,12 @@ fun DeckScreen(
                     OutlinedButton(onClick = { onStudy(Kind.SPELL) }, modifier = Modifier.weight(1f)) { Text("Stava", fontSize = 13.sp) }
                     OutlinedButton(onClick = { onStudy(Kind.MOCK) }, modifier = Modifier.weight(1f)) { Text("Förhör", fontSize = 13.sp) }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${deck.words.size} glosor", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text("● läsa ● översätta ● stava ● mening ● minnas", fontSize = 10.sp, color = Palette.Pencil)
+                PaperCard(Modifier.fillMaxWidth().padding(top = 12.dp), seed = 57, elevation = 2.dp, ruled = false) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("Kan på riktigt: $known av ${deck.words.size}", fontFamily = Hand, fontSize = 24.sp, color = Palette.Green)
+                        Text("Ett ord kan man först när alla sju prickarna är gröna:", fontSize = 12.sp, color = Palette.Pencil)
+                        Text(se.dadcoo.glosor.data.Checkpoint.values().joinToString(" · ") { it.short }, fontSize = 12.sp, color = Palette.Ink)
+                    }
                 }
             }
             items(deck.words, key = { it.id }) { w ->
@@ -140,21 +181,34 @@ fun DeckScreen(
         var tr by remember(w.id) { mutableStateOf(w.translation) }
         var ex by remember(w.id) { mutableStateOf(w.example) }
         var own by remember(w.id) { mutableStateOf(w.ownSentence) }
+        var expl by remember(w.id) { mutableStateOf(w.explanation) }
+        var syn by remember(w.id) { mutableStateOf(w.extraSynonyms.joinToString(", ")) }
         AlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(if (isNew) "Ny glosa" else "Redigera glosa") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(term, { term = it }, label = { Text(LANGS[deck.lang] ?: "Ord") }, singleLine = true)
                     OutlinedTextField(tr, { tr = it }, label = { Text("Svenska") }, singleLine = true)
-                    OutlinedTextField(ex, { ex = it }, label = { Text("Exempelmening (valfri)") })
+                    OutlinedTextField(ex, { ex = it }, label = { Text("Mening på kortet (valfri)") })
                     OutlinedTextField(own, { own = it }, label = { Text("Egen mening") })
+                    OutlinedTextField(expl, { expl = it }, label = { Text("Egen förklaring (valfri)") })
+                    OutlinedTextField(syn, { syn = it }, label = { Text("Synonymer, kommaseparerade") })
+                    if (!isNew) {
+                        Text("När kan man verkligen glosan?", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                        w.checkpoints().forEach { (cp, ok) ->
+                            Text((if (ok) "✅ " else "⬜ ") + cp.label, fontSize = 14.sp, color = if (ok) Palette.Kan else Palette.Pencil)
+                        }
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (term.isNotBlank() && tr.isNotBlank()) {
-                        val nw = w.copy(term = term.trim(), translation = tr.trim(), example = ex.trim(), ownSentence = own.trim())
+                        val termChanged = term.trim() != w.term
+                        val nw = w.copy(term = term.trim(), translation = tr.trim(), example = ex.trim(), ownSentence = own.trim(),
+                            explanation = expl.trim(), extraSynonyms = syn.split(',').map { it.trim() }.filter { it.isNotEmpty() },
+                            lookedUp = w.lookedUp && !termChanged)
                         repo.upsertDeck(deck.copy(words = if (isNew) deck.words + nw else deck.words.map { if (it.id == w.id) nw else it }))
                     }
                     editing = null
@@ -210,21 +264,93 @@ private fun WordRow(w: Word, onSpeak: () -> Unit, onClick: () -> Unit) {
     }
 }
 
-/** De fem kontrollpunkterna för "när kan man en glosa": läsa, översätta, stava, mening, minnas. */
+/** De sju punkterna för "När kan man verkligen en glosa?" – alla gröna = kunskap. */
 @Composable
 fun MasteryDots(w: Word) {
-    val checks = listOf(
-        w.forsta.step >= 2,
-        w.producera.step >= 2,
-        w.spelledOk > 0,
-        w.ownSentence.isNotBlank(),
-        w.producera.step >= 5 && w.forsta.step >= 4,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        checks.forEach { ok ->
-            Box(Modifier.size(9.dp).clip(CircleShape).background(if (ok) Palette.Kan else Palette.DeskDark))
+    val checks = w.checkpoints()
+    val all = checks.all { it.second }
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (all) Text("⭐", fontSize = 13.sp)
+        checks.forEach { (_, ok) ->
+            Box(Modifier.size(8.dp).clip(CircleShape).background(if (ok) Palette.Kan else Palette.DeskDark))
         }
     }
+}
+
+/** Fliken Djupförståelse: förklaring, ordet i sammanhang, synonymer, egen mening, andra betydelser. */
+@Composable
+private fun DeepTab(deck: se.dadcoo.glosor.data.Deck, speaker: Speaker, onEdit: (Word) -> Unit, onPickSense: (Word, Int) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (deck.lang != "eng") item {
+            Text("Den inbyggda ordboken finns för engelska. Lägg till egen förklaring och mening via ✏️.",
+                fontSize = 13.sp, color = Palette.Pencil)
+        }
+        items(deck.words, key = { it.id }) { w ->
+            var more by remember(w.id) { mutableStateOf(false) }
+            PaperCard(Modifier.fillMaxWidth(), seed = w.id.hashCode() + 3, elevation = 3.dp, ruled = false) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(w.term, fontFamily = Hand, fontSize = 28.sp, color = Palette.Ink)
+                        w.sense?.pos?.takeIf { it.isNotBlank() }?.let {
+                            Text("  $it", fontSize = 13.sp, color = Palette.Pencil, fontStyle = FontStyle.Italic)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Box(Modifier.size(36.dp).clip(CircleShape).clickable { speaker.speak(w.term, deck.lang, slow = true) },
+                            contentAlignment = Alignment.Center) { Text("🐢") }
+                        Box(Modifier.size(36.dp).clip(CircleShape).clickable { speaker.speak(w.term, deck.lang) },
+                            contentAlignment = Alignment.Center) { Text("🔊") }
+                        Box(Modifier.size(36.dp).clip(CircleShape).clickable { onEdit(w) },
+                            contentAlignment = Alignment.Center) { Text("✏️") }
+                    }
+                    Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Green)
+                    val expl = w.explanation.ifBlank { w.sense?.definition ?: "" }
+                    if (expl.isNotBlank()) {
+                        Label("Betyder")
+                        Text(expl, fontSize = 15.sp, color = Palette.Ink)
+                    }
+                    val sentences = (listOf(w.example) + (w.sense?.examples ?: emptyList()))
+                        .filter { it.isNotBlank() }.distinct().take(3)
+                    if (sentences.isNotEmpty()) {
+                        Label("I ett sammanhang")
+                        sentences.forEach { ex ->
+                            Row(Modifier.clickable { speaker.speak(ex, deck.lang) }.padding(vertical = 2.dp)) {
+                                Text("“", color = Palette.Margin, fontFamily = Hand, fontSize = 20.sp)
+                                Text(highlight(ex, w.term), fontStyle = FontStyle.Italic, fontSize = 15.sp, color = Palette.Pencil)
+                            }
+                        }
+                    }
+                    val syn = w.allSynonyms()
+                    if (syn.isNotEmpty()) {
+                        Label("Synonymer")
+                        Text(syn.joinToString(", "), fontSize = 15.sp, color = Palette.Green)
+                    }
+                    Label("Min mening")
+                    Text(w.ownSentence.ifBlank { "Ingen än – den kommer i ett träningspass." },
+                        fontFamily = Hand, fontSize = 19.sp, color = if (w.ownSentence.isBlank()) Palette.Pencil else Palette.Ink)
+                    if (w.senses.size > 1) {
+                        TextButton(onClick = { more = !more }) { Text(if (more) "Dölj andra betydelser" else "Andra betydelser (${w.senses.size - 1})") }
+                        if (more) w.senses.forEachIndexed { i, sense ->
+                            if (i != w.senseIdx) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                                Text("(${sense.pos}) ${sense.definition}", fontSize = 13.sp, color = Palette.Pencil, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { onPickSense(w, i) }) { Text("Välj") }
+                            }
+                        }
+                    }
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        MasteryDots(w)
+                        Text("  " + w.checkpoints().count { it.second } + " av 7", fontSize = 12.sp, color = Palette.Pencil)
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(40.dp)) }
+    }
+}
+
+@Composable
+private fun Label(t: String) {
+    Text(t.uppercase(), fontSize = 10.sp, letterSpacing = 1.4.sp, color = Palette.Pencil, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
 }
 
 @Composable

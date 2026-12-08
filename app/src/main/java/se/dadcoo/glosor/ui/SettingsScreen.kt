@@ -48,7 +48,7 @@ import se.dadcoo.glosor.reminders.Reminders
 import java.time.LocalDate
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(speaker: se.dadcoo.glosor.audio.Speaker, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val repo = remember { Repository.get(ctx) }
     val data by repo.state.collectAsState()
@@ -131,6 +131,45 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
+            PaperCard(Modifier.fillMaxWidth(), seed = 14, elevation = 3.dp, ruled = false) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Träningssätt", fontWeight = FontWeight.SemiBold)
+                    ToggleRow("Djupförståelse", "Förklaring och mening på korten, lucktexter i passen och fliken Djupförståelse",
+                        s.deepMode) { on -> repo.updateSettings { it.copy(deepMode = on) } }
+                    ToggleRow("Synonymläge", "Visar och tränar synonymer, godtar synonymer när man skriver (inte i glosförhör)",
+                        s.synonymMode) { on -> repo.updateSettings { it.copy(synonymMode = on) } }
+                    ToggleRow("Uttalsträning", "Lyssna, säg ordet och jämför – med taligenkänning om telefonen har den offline",
+                        s.pronunciation) { on -> repo.updateSettings { it.copy(pronunciation = on) } }
+                }
+            }
+
+            PaperCard(Modifier.fillMaxWidth(), seed = 15, elevation = 3.dp, ruled = false) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Röster för uttal", fontWeight = FontWeight.SemiBold)
+                    se.dadcoo.glosor.data.LANGS.forEach { (code, name) ->
+                        val v = speaker.hasVoice(code)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, modifier = Modifier.weight(1f))
+                            Text(when (v) { true -> "✅ finns"; false -> "❌ saknas"; null -> "…" },
+                                color = if (v == false) Palette.KanInte else Palette.Pencil, fontSize = 14.sp)
+                            TextButton(onClick = { speaker.speak(when (code) { "eng" -> "adventure"; "deu" -> "Abenteuer"; "fra" -> "aventure"; else -> "aventura" }, code) }) { Text("Testa") }
+                        }
+                    }
+                    Text("Saknas en röst: installera talsyntes och röstdata. På GrapheneOS fungerar t.ex. RHVoice, som laddar ner rösterna en gång och sedan fungerar offline.",
+                        fontSize = 12.sp, color = Palette.Pencil)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            try { ctx.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            catch (e: Exception) { Toast.makeText(ctx, "Hittade inte röstinställningarna", Toast.LENGTH_SHORT).show() }
+                        }) { Text("Röstinställningar") }
+                        OutlinedButton(onClick = {
+                            try { ctx.startActivity(android.content.Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            catch (e: Exception) { Toast.makeText(ctx, "Ingen talsyntes installerad", Toast.LENGTH_SHORT).show() }
+                        }) { Text("Installera röst") }
+                    }
+                }
+            }
+
             PaperCard(Modifier.fillMaxWidth(), seed = 13, elevation = 3.dp, ruled = false) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Säkerhetskopia", fontWeight = FontWeight.SemiBold)
@@ -142,7 +181,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            Text("Glosor fungerar helt utan nätverk – appen saknar internetbehörighet. Textigenkänning sker med Tesseract direkt på telefonen.",
+            Text("Glosor fungerar helt utan nätverk – appen saknar internetbehörighet. Textigenkänning sker med Tesseract direkt på telefonen. Förklaringar och synonymer kommer från WordNet 3.0 (Princeton University), inbyggt i appen.",
                 fontSize = 12.sp, color = Palette.Pencil)
             Spacer(Modifier.height(30.dp))
         }
@@ -162,5 +201,16 @@ fun SettingsScreen(onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Avbryt") } },
         )
+    }
+}
+
+@Composable
+private fun ToggleRow(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Medium)
+            Text(sub, fontSize = 12.sp, color = Palette.Pencil)
+        }
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Green))
     }
 }

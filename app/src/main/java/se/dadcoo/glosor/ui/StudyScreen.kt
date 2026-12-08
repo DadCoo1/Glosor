@@ -1,5 +1,9 @@
 package se.dadcoo.glosor.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -40,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,21 +59,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import se.dadcoo.glosor.audio.Listener
 import se.dadcoo.glosor.audio.Speaker
+import se.dadcoo.glosor.data.Deck
 import se.dadcoo.glosor.data.Direction
 import se.dadcoo.glosor.data.Grade
 import se.dadcoo.glosor.data.LANGS
 import se.dadcoo.glosor.data.Repository
+import se.dadcoo.glosor.data.Settings
 import se.dadcoo.glosor.data.Word
 import se.dadcoo.glosor.learn.AnswerCheck
 import se.dadcoo.glosor.learn.Kind
@@ -90,6 +105,8 @@ fun StudyScreen(
     val repo = remember { Repository.get(ctx) }
     val data by repo.state.collectAsState()
     val haptic = LocalHapticFeedback.current
+    val listener = remember { Listener(ctx) }
+    DisposableEffect(Unit) { onDispose { listener.stop() } }
 
     val queue = remember {
         val decks = deckIds.mapNotNull { repo.deck(it) }
@@ -111,7 +128,7 @@ fun StudyScreen(
         repo.markPracticed(ids, kind.key)
         val soon = System.currentTimeMillis() + 15 * Scheduler.MINUTE
         val anySoon = repo.state.value.decks.filter { it.id in ids }.any { d ->
-            d.words.any { w -> w.introduced && (w.producera.dueAt in 1..soon || w.forsta.dueAt in 1..soon) && w.producera.step <= 1 }
+            d.words.any { w -> w.introduced && w.producera.step <= 1 && (w.producera.dueAt in 1..soon || w.forsta.dueAt in 1..soon) }
         }
         if (anySoon) Reminders.scheduleTenMinuteCheck(ctx)
         finished = true
@@ -121,19 +138,31 @@ fun StudyScreen(
         if (index + 1 >= queue.size) finish() else index++
     }
 
-    fun grade(step: Step, dir: Direction, g: Grade, requeue: Boolean, spelling: Boolean = false) {
-        val deck = repo.deck(step.deckId) ?: return next()
-        val w = deck.words.firstOrNull { it.id == step.wordId } ?: return next()
-        var nw = w.with(dir, Scheduler.grade(w.review(dir), g, testDay = deck.testDay))
-        if (spelling && g == Grade.KAN) nw = nw.copy(spelledOk = nw.spelledOk + 1)
-        repo.updateWord(deck.id, nw)
+    fun count(g: Grade, step: Step) {
         when (g) {
             Grade.KAN -> kan++
             Grade.OSAKER -> osaker++
             Grade.KAN_INTE -> kanInte++
         }
-        if (g != Grade.KAN) wrong += step.deckId to step.wordId
+        if (g != Grade.KAN && (step.deckId to step.wordId) !in wrong) wrong += step.deckId to step.wordId
         haptic.performHapticFeedback(if (g == Grade.KAN) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress)
+    }
+
+    /** Uppdatera ordet utan att röra schemat (uttal, synonymer, sammanhang). */
+    fun bump(step: Step, g: Grade, change: (Word) -> Word) {
+        val w = repo.deck(step.deckId)?.words?.firstOrNull { it.id == step.wordId }
+        if (w != null && g == Grade.KAN) repo.updateWord(step.deckId, change(w))
+        count(g, step)
+        next()
+    }
+
+    fun grade(step: Step, dir: Direction, g: Grade, requeue: Boolean, spelledExact: Boolean = false) {
+        val deck = repo.deck(step.deckId) ?: return next()
+        val w = deck.words.firstOrNull { it.id == step.wordId } ?: return next()
+        var nw = w.with(dir, Scheduler.grade(w.review(dir), g, testDay = deck.testDay))
+        if (spelledExact) nw = nw.copy(spelledOk = nw.spelledOk + 1)
+        repo.updateWord(deck.id, nw)
+        count(g, step)
         // Orden som blev fel kommer tillbaka i samma pass ("repetera ofta")
         val key = step.wordId + dir
         val times = requeued[key] ?: 0
@@ -150,9 +179,7 @@ fun StudyScreen(
         next()
     }
 
-    Column(
-        Modifier.fillMaxSize().background(Palette.Desk).systemBarsPadding().imePadding()
-    ) {
+    Column(Modifier.fillMaxSize().background(Palette.Desk).systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (!finished && index > 0) finish() else onClose() }) {
                 Icon(Icons.Filled.Close, contentDescription = "Avsluta")
@@ -169,21 +196,15 @@ fun StudyScreen(
             color = Palette.Green, trackColor = Palette.DeskDark,
         )
 
-        if (queue.isEmpty()) {
-            EmptySession(onClose)
-            return@Column
-        }
+        if (queue.isEmpty()) { EmptySession(onClose); return@Column }
         if (finished) {
-            Finished(kind, kan, osaker, kanInte, wrong.distinct(), data.decks, onClose, onTrainWords, speaker)
+            Finished(kind, kan, osaker, kanInte, wrong.toList(), data.decks, onClose, onTrainWords, speaker)
             return@Column
         }
+        val current = queue[index]
+        if (wordOf(current) == null) { LaunchedEffect(index) { next() }; return@Column }
 
-        val step = queue[index]
-        val word = wordOf(step)
-        if (word == null) { LaunchedEffect(index) { next() }; return@Column }
-        val lang = langOf(step)
-        val langName = LANGS[lang] ?: "Engelska"
-
+        val st = data.settings
         AnimatedContent(
             targetState = index,
             transitionSpec = { (slideInVertically(tween(320)) { it / 3 } + fadeIn(tween(320))) togetherWith fadeOut(tween(120)) },
@@ -191,21 +212,24 @@ fun StudyScreen(
         ) { i ->
             val s = queue.getOrNull(i) ?: return@AnimatedContent
             val w = wordOf(s) ?: return@AnimatedContent
+            val lang = langOf(s)
+            val langName = LANGS[lang] ?: "Engelska"
             val remaining = queue.size - i - 1
+            val ctxCard = CardCtx(w, lang, langName, i, remaining, speaker, st)
             when (s) {
-                is Step.Intro -> IntroStep(w, lang, langName, i, speaker, data.settings.autoSpeak) {
+                is Step.Intro -> IntroStep(ctxCard) {
+                    val now = System.currentTimeMillis()
                     repo.updateWord(s.deckId, w.copy(introduced = true, heard = true,
-                        producera = w.producera.copy(dueAt = System.currentTimeMillis()),
-                        forsta = w.forsta.copy(dueAt = System.currentTimeMillis())))
+                        producera = w.producera.copy(dueAt = now), forsta = w.forsta.copy(dueAt = now),
+                        hora = w.hora.copy(dueAt = Scheduler.dayStart(Scheduler.today() + 1))))
                     next()
                 }
-                is Step.Recall -> RecallStep(w, s.dir, lang, langName, i, remaining, speaker, data.settings.autoSpeak, Triple(kanInte, osaker, kan)) { g ->
-                    grade(s, s.dir, g, s.requeue)
-                }
-                is Step.Write -> WriteStep(w, lang, langName, i, remaining, s.mock, speaker) { g ->
-                    grade(s, Direction.PRODUCERA, g, s.requeue, spelling = true)
-                }
-                is Step.Sentence -> SentenceStep(w, i, onSave = { text ->
+                is Step.Recall -> RecallStep(ctxCard, s.dir, Triple(kanInte, osaker, kan)) { g -> grade(s, s.dir, g, s.requeue) }
+                is Step.Write -> WriteStep(ctxCard, s.mock) { r -> grade(s, Direction.PRODUCERA, r.grade, s.requeue, spelledExact = r.exact) }
+                is Step.Pronounce -> PronounceStep(ctxCard, listener) { g -> bump(s, g) { it.copy(pronouncedOk = it.pronouncedOk + 1) } }
+                is Step.Synonym -> SynonymStep(ctxCard, Triple(kanInte, osaker, kan)) { g -> bump(s, g) { it.copy(synonymOk = it.synonymOk + 1) } }
+                is Step.Cloze -> ClozeStep(ctxCard, s.sentence) { g -> bump(s, g) { it.copy(contextOk = it.contextOk + 1) } }
+                is Step.Sentence -> SentenceStep(ctxCard, onSave = { text ->
                     if (text.isNotBlank()) repo.updateWord(s.deckId, w.copy(ownSentence = text.trim()))
                     next()
                 }, onSkip = { next() })
@@ -214,11 +238,17 @@ fun StudyScreen(
     }
 }
 
+/** Det som alla kortvyer behöver. */
+private data class CardCtx(
+    val w: Word, val lang: String, val langName: String, val seed: Int, val remaining: Int,
+    val speaker: Speaker, val settings: Settings,
+)
+
 private const val CARD_RATIO = 1.45f
 
 @Composable
-private fun CardArea(remaining: Int, content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp).aspectRatio(CARD_RATIO)) {
+private fun CardArea(remaining: Int, ratio: Float = CARD_RATIO, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp).aspectRatio(ratio)) {
         CardStackBehind(remaining, Modifier.fillMaxSize())
         content()
     }
@@ -231,85 +261,157 @@ private fun SideLabel(text: String) {
 }
 
 @Composable
-private fun BigWord(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = Palette.Ink) {
+private fun BigWord(text: String, modifier: Modifier = Modifier, color: Color = Palette.Ink, max: Int = 44) {
     val size = when {
-        text.length > 28 -> 26.sp
-        text.length > 16 -> 34.sp
-        else -> 44.sp
+        text.length > 28 -> (max * 0.6f).sp
+        text.length > 16 -> (max * 0.78f).sp
+        else -> max.sp
     }
     Text(text, modifier, fontFamily = Hand, fontSize = size, color = color, textAlign = TextAlign.Center, lineHeight = size * 1.05f)
 }
 
+/** 🔊 normal takt och 🐢 långsamt – så man hör hur ordet uttalas rätt. */
 @Composable
-private fun SpeakButton(text: String, lang: String, speaker: Speaker, modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(44.dp).clip(CircleShape).background(Palette.Green.copy(alpha = 0.1f))
-            .clickable { speaker.speak(text, lang) },
-        contentAlignment = Alignment.Center,
-    ) { Text("🔊", fontSize = 20.sp) }
+private fun SpeakButtons(text: String, lang: String, speaker: Speaker, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        RoundIcon("🐢") { speaker.speak(text, lang, slow = true) }
+        RoundIcon("🔊") { speaker.speak(text, lang) }
+    }
 }
 
 @Composable
-private fun IntroStep(w: Word, lang: String, langName: String, seed: Int, speaker: Speaker, autoSpeak: Boolean, onNext: () -> Unit) {
-    LaunchedEffect(seed) { if (autoSpeak) speaker.speak(w.term, lang) }
+private fun RoundIcon(icon: String, size: Int = 44, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(Palette.Green.copy(alpha = 0.1f)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(icon, fontSize = (size * 0.45f).sp) }
+}
+
+@Composable
+private fun NoVoiceHint(speaker: Speaker, lang: String) {
+    if (speaker.hasVoice(lang) == false) {
+        Text("Ingen röst för ${LANGS[lang]?.lowercase()} är installerad – se Inställningar.",
+            color = Palette.Osaker, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+    }
+}
+
+/** Förklaring, sammanhang och synonymer – visas när djupförståelse/synonymläge är på. */
+@Composable
+private fun DeepInfo(w: Word, settings: Settings, showContext: Boolean = true) {
+    if (settings.deepMode) {
+        val expl = w.explanation.ifBlank { w.sense?.definition ?: "" }
+        val pos = if (w.explanation.isBlank()) w.sense?.pos?.takeIf { it.isNotBlank() }?.let { "($it) " } ?: "" else ""
+        if (expl.isNotBlank()) Text(pos + expl, fontSize = 13.sp, color = Palette.Ink.copy(alpha = 0.8f),
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+    }
+    if (showContext) {
+        val ex = w.contextSentence()
+        if (ex.isNotBlank()) Text(highlight(ex, w.term), fontStyle = FontStyle.Italic, color = Palette.Pencil,
+            fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+    }
+    if (settings.synonymMode) {
+        val syn = w.allSynonyms()
+        if (syn.isNotEmpty()) Text("≈ " + syn.take(4).joinToString(", "), color = Palette.Green, fontSize = 14.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Fetstil på ordet i meningen. */
+fun highlight(sentence: String, term: String) = buildAnnotatedString {
+    val split = SessionBuilder.clozeSplit(sentence, term)
+    if (split == null) append(sentence) else {
+        append(split.first)
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Palette.Ink)) { append(split.second) }
+        append(split.third)
+    }
+}
+
+@Composable
+private fun StepColumn(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        CardArea(remaining = 0) {
-            PaperCard(Modifier.fillMaxSize().rotate(-0.8f), seed = seed) {
-                SideLabel("Nytt ord · $langName")
+        content()
+    }
+}
+
+@Composable
+private fun IntroStep(c: CardCtx, onNext: () -> Unit) {
+    val w = c.w
+    LaunchedEffect(c.seed) { if (c.settings.autoSpeak) c.speaker.speak(w.term, c.lang) }
+    StepColumn {
+        CardArea(remaining = 0, ratio = if (c.settings.deepMode) 1.05f else CARD_RATIO) {
+            PaperCard(Modifier.fillMaxSize().rotate(-0.8f), seed = c.seed) {
+                SideLabel("Nytt ord · ${c.langName}")
                 Text("NYTT", Modifier.align(Alignment.TopEnd).padding(14.dp).rotate(10f),
                     color = Palette.Margin, fontFamily = Hand, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     BigWord(w.term)
                     Text(w.translation, fontFamily = Hand, fontSize = 26.sp, color = Palette.Green, textAlign = TextAlign.Center)
-                    if (w.example.isNotBlank()) Text(w.example, fontStyle = FontStyle.Italic, color = Palette.Pencil,
-                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                    DeepInfo(w, c.settings)
                 }
-                SpeakButton(w.term, lang, speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                SpeakButtons(w.term, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
             }
         }
-        Text("Lyssna och säg ordet högt ett par gånger.", color = Palette.Pencil, textAlign = TextAlign.Center,
+        Text("Lyssna, säg ordet högt och läs meningen.", color = Palette.Pencil, textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 32.dp))
+        NoVoiceHint(c.speaker, c.lang)
         Spacer(Modifier.height(20.dp))
         BigButton("Nästa", onNext)
     }
 }
 
 @Composable
-private fun RecallStep(
-    w: Word, dir: Direction, lang: String, langName: String, seed: Int, remaining: Int,
-    speaker: Speaker, autoSpeak: Boolean, counts: Triple<Int, Int, Int>, onGrade: (Grade) -> Unit,
-) {
-    var flipped by remember(seed) { mutableStateOf(false) }
-    val prompt = if (dir == Direction.PRODUCERA) w.translation else w.term
-    val answer = if (dir == Direction.PRODUCERA) w.term else w.translation
-    val promptLang = if (dir == Direction.PRODUCERA) "Svenska" else langName
-    val answerLang = if (dir == Direction.PRODUCERA) langName else "Svenska"
-    LaunchedEffect(seed, flipped) {
-        if (!autoSpeak) return@LaunchedEffect
-        if (dir == Direction.FORSTA && !flipped) speaker.speak(w.term, lang)
-        if (dir == Direction.PRODUCERA && flipped) speaker.speak(w.term, lang)
+private fun RecallStep(c: CardCtx, dir: Direction, counts: Triple<Int, Int, Int>, onGrade: (Grade) -> Unit) {
+    val w = c.w
+    var flipped by remember(c.seed) { mutableStateOf(false) }
+    LaunchedEffect(c.seed, flipped) {
+        val auto = c.settings.autoSpeak
+        when {
+            dir == Direction.HORA && !flipped -> c.speaker.speak(w.term, c.lang)
+            auto && dir == Direction.FORSTA && !flipped -> c.speaker.speak(w.term, c.lang)
+            auto && dir == Direction.PRODUCERA && flipped -> c.speaker.speak(w.term, c.lang)
+        }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        CardArea(remaining) {
+    StepColumn {
+        CardArea(c.remaining, ratio = if (c.settings.deepMode) 1.2f else CARD_RATIO) {
             FlipCard(
-                flipped = flipped, onTap = { flipped = !flipped }, modifier = Modifier.fillMaxSize(), seed = seed,
+                flipped = flipped, onTap = { flipped = !flipped }, modifier = Modifier.fillMaxSize(), seed = c.seed,
                 swipeEnabled = flipped, onSwipe = onGrade,
                 front = {
-                    SideLabel(promptLang)
-                    BigWord(prompt, Modifier.align(Alignment.Center).padding(horizontal = 20.dp))
-                    if (dir == Direction.FORSTA) SpeakButton(w.term, lang, speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                    when (dir) {
+                        Direction.HORA -> {
+                            SideLabel("Lyssna")
+                            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                                RoundIcon("🔊", size = 84) { c.speaker.speak(w.term, c.lang) }
+                                Spacer(Modifier.height(8.dp))
+                                TextButton(onClick = { c.speaker.speak(w.term, c.lang, slow = true) }) { Text("🐢 Långsamt") }
+                                Text("Vad betyder ordet du hör?", fontFamily = Hand, fontSize = 22.sp, color = Palette.Ink)
+                            }
+                        }
+                        Direction.PRODUCERA -> {
+                            SideLabel("Svenska")
+                            BigWord(w.translation, Modifier.align(Alignment.Center).padding(horizontal = 20.dp))
+                        }
+                        Direction.FORSTA -> {
+                            SideLabel(c.langName)
+                            BigWord(w.term, Modifier.align(Alignment.Center).padding(horizontal = 20.dp))
+                            SpeakButtons(w.term, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                        }
+                    }
                     Text("tryck för att vända", Modifier.align(Alignment.BottomCenter).padding(10.dp),
                         fontSize = 12.sp, color = Palette.Pencil.copy(alpha = 0.7f))
                 },
                 back = {
-                    SideLabel(answerLang)
+                    SideLabel(if (dir == Direction.PRODUCERA) c.langName else "Svenska")
                     Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        BigWord(answer, color = Palette.Green)
-                        val ex = if (w.ownSentence.isNotBlank()) w.ownSentence else w.example
-                        if (ex.isNotBlank()) Text(ex, fontStyle = FontStyle.Italic, color = Palette.Pencil,
-                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                        if (dir == Direction.PRODUCERA) {
+                            BigWord(w.term, color = Palette.Green)
+                        } else {
+                            BigWord(w.translation, color = Palette.Green)
+                            Text(w.term, fontFamily = Hand, fontSize = 22.sp, color = Palette.Pencil)
+                        }
+                        DeepInfo(w, c.settings)
                     }
-                    SpeakButton(w.term, lang, speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                    SpeakButtons(w.term, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
                 },
             )
         }
@@ -334,72 +436,285 @@ private fun Piles(counts: Triple<Int, Int, Int>, onGrade: (Grade) -> Unit) {
     }
 }
 
+/** Rätt stavning med felaktiga/saknade bokstäver markerade i rött. */
 @Composable
-private fun WriteStep(
-    w: Word, lang: String, langName: String, seed: Int, remaining: Int, mock: Boolean,
-    speaker: Speaker, onGrade: (Grade) -> Unit,
-) {
-    var text by remember(seed) { mutableStateOf("") }
-    var result by remember(seed) { mutableStateOf<AnswerCheck.Result?>(null) }
+private fun SpellingDiff(answer: String, correct: String) {
+    val diff = AnswerCheck.letterDiff(answer, correct)
+    Text(buildAnnotatedString {
+        diff.forEach { (ch, ok) ->
+            if (ok) append(ch) else withStyle(SpanStyle(color = Palette.KanInte, textDecoration = TextDecoration.Underline,
+                fontWeight = FontWeight.Bold)) { append(ch) }
+        }
+    }, fontFamily = Hand, fontSize = 40.sp, color = Palette.Green, textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) -> Unit) {
+    val w = c.w
+    var text by remember(c.seed) { mutableStateOf("") }
+    var result by remember(c.seed) { mutableStateOf<AnswerCheck.Result?>(null) }
+    var copy by remember(c.seed) { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(seed) { try { focus.requestFocus() } catch (_: Exception) {} }
+    LaunchedEffect(c.seed) { try { focus.requestFocus() } catch (_: Exception) {} }
+    val synonyms = if (c.settings.synonymMode && !mock) w.allSynonyms() else emptyList()
+    val correct = AnswerCheck.closest(text, w.term)
+    val r0 = result
+    // Rättstavning: efter ett fel skriver man av rätt stavning en gång innan man går vidare
+    val mustCopy = !mock && r0 != null && !r0.exact && !r0.synonym
+    val copyOk = AnswerCheck.norm(copy) == AnswerCheck.norm(correct)
+
     fun check() {
         if (result == null) {
-            result = AnswerCheck.check(text, w.term)
-            speaker.speak(w.term, lang)
+            result = AnswerCheck.check(text, w.term, synonyms)
+            c.speaker.speak(w.term, c.lang)
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        CardArea(remaining) {
+
+    StepColumn {
+        CardArea(c.remaining) {
             FlipCard(
-                flipped = result != null, onTap = {}, modifier = Modifier.fillMaxSize(), seed = seed,
+                flipped = result != null, onTap = {}, modifier = Modifier.fillMaxSize(), seed = c.seed,
                 front = {
-                    SideLabel("Svenska → $langName")
-                    BigWord(w.translation, Modifier.align(Alignment.Center).padding(horizontal = 20.dp))
+                    SideLabel("Svenska → ${c.langName}")
+                    Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        BigWord(w.translation)
+                        if (c.settings.deepMode && !mock) {
+                            val ex = w.contextSentence()
+                            val split = if (ex.isNotBlank()) SessionBuilder.clozeSplit(ex, w.term) else null
+                            if (split != null) Text(split.first + "_____" + split.third, fontStyle = FontStyle.Italic,
+                                color = Palette.Pencil, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
                 },
                 back = {
                     val r = result
-                    SideLabel(langName)
+                    SideLabel(c.langName)
                     Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (r != null) {
-                            val c = when (r.grade) { Grade.KAN -> Palette.Kan; Grade.OSAKER -> Palette.Osaker; Grade.KAN_INTE -> Palette.KanInte }
-                            Text(r.message, color = c, fontWeight = FontWeight.SemiBold)
-                            BigWord(w.term, color = Palette.Green)
-                            if (r.grade != Grade.KAN && text.isNotBlank()) Text("Du skrev: $text", color = Palette.Pencil,
-                                fontFamily = Hand, fontSize = 20.sp)
+                            val col = when (r.grade) { Grade.KAN -> Palette.Kan; Grade.OSAKER -> Palette.Osaker; Grade.KAN_INTE -> Palette.KanInte }
+                            Text(r.message, color = col, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                            if (r.exact || r.synonym) BigWord(w.term, color = Palette.Green)
+                            else SpellingDiff(text, correct)
+                            if (!r.exact && text.isNotBlank()) Text("Du skrev: $text", color = Palette.Pencil, fontFamily = Hand, fontSize = 20.sp,
+                                textDecoration = if (r.synonym) null else TextDecoration.LineThrough)
                         }
                     }
-                    SpeakButton(w.term, lang, speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                    SpeakButtons(w.term, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
                 },
             )
         }
         OutlinedTextField(
             value = text, onValueChange = { if (result == null) text = it },
-            label = { Text("Skriv på ${langName.lowercase()}") },
+            label = { Text("Skriv på ${c.langName.lowercase()}") },
             singleLine = true, readOnly = result != null,
-            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Hand, fontSize = 24.sp),
+            textStyle = TextStyle(fontFamily = Hand, fontSize = 24.sp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (result == null) check() else onGrade(result!!.grade) }),
+            keyboardActions = KeyboardActions(onDone = { if (result == null) check() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).focusRequester(focus),
         )
+        if (mustCopy) {
+            OutlinedTextField(
+                value = copy, onValueChange = { copy = it },
+                label = { Text("Skriv av rätt stavning: $correct") },
+                singleLine = true, isError = copy.length >= correct.length && !copyOk,
+                textStyle = TextStyle(fontFamily = Hand, fontSize = 24.sp),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { val r = result; if (copyOk && r != null) onDone(r) }),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
+            )
+        }
         Spacer(Modifier.height(16.dp))
-        if (result == null) BigButton(if (mock) "Svara" else "Rätta") { check() }
-        else BigButton("Nästa") { onGrade(result!!.grade) }
+        val r = result
+        when {
+            r == null -> BigButton(if (mock) "Svara" else "Rätta") { check() }
+            mustCopy && !copyOk -> {
+                BigButton("Skriv av ordet först") {}
+                TextButton(onClick = { onDone(r) }) { Text("Hoppa över", color = Palette.Pencil) }
+            }
+            else -> BigButton("Nästa") { onDone(r) }
+        }
+    }
+}
+
+/** Uttal: lyssna, säg ordet, jämför. Med taligenkänning på enheten kontrolleras uttalet automatiskt. */
+@Composable
+private fun PronounceStep(c: CardCtx, listener: Listener, onGrade: (Grade) -> Unit) {
+    val w = c.w
+    val ctx = LocalContext.current
+    var status by remember(c.seed) { mutableStateOf<String?>(null) }
+    var heardAs by remember(c.seed) { mutableStateOf<String?>(null) }
+    var ok by remember(c.seed) { mutableStateOf<Boolean?>(null) }
+    var attempts by remember(c.seed) { mutableIntStateOf(0) }
+    var listening by remember(c.seed) { mutableStateOf(false) }
+    val canRecognize = remember { listener.available() }
+
+    fun start() {
+        listening = true; status = "Lyssnar … säg ordet nu"
+        listener.listen(c.lang, onResult = { results ->
+            listening = false; attempts++
+            val target = AnswerCheck.alternatives(w.term)
+            val match = results.any { res ->
+                val n = AnswerCheck.norm(res)
+                target.any { t -> n == t || n.contains(t) || AnswerCheck.levenshtein(n, t) <= 1 }
+            }
+            heardAs = results.firstOrNull()
+            ok = match
+            status = if (match) "Rätt uttalat!" else "Inte riktigt än – lyssna och försök igen."
+        }, onError = { e -> listening = false; attempts++; status = e })
+    }
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) start() else { status = "Utan mikrofon bedömer du uttalet själv."; attempts = 3 }
+    }
+    LaunchedEffect(c.seed) { c.speaker.speak(w.term, c.lang) }
+
+    StepColumn {
+        CardArea(c.remaining) {
+            PaperCard(Modifier.fillMaxSize().rotate(0.5f), seed = c.seed) {
+                SideLabel("Uttala · ${c.langName}")
+                Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    BigWord(w.term)
+                    Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Green)
+                    heardAs?.let { Text("Det lät som: \"$it\"", color = Palette.Pencil, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
+                }
+                SpeakButtons(w.term, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+            }
+        }
+        Text("1. Lyssna (gärna långsamt 🐢)   2. Säg ordet högt   3. Jämför", color = Palette.Pencil, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp))
+        NoVoiceHint(c.speaker, c.lang)
+        status?.let {
+            Text(it, color = when (ok) { true -> Palette.Kan; false -> Palette.KanInte; null -> Palette.Ink },
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp), textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(14.dp))
+        when {
+            ok == true -> BigButton("Nästa") { onGrade(Grade.KAN) }
+            canRecognize && attempts < 3 -> {
+                BigButton(if (listening) "Lyssnar …" else "🎤 Säg ordet") {
+                    if (!listening) {
+                        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
+                        else mic.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                }
+                TextButton(onClick = { attempts = 3 }) { Text("Bedöm själv i stället", color = Palette.Pencil) }
+            }
+            else -> {
+                Text("Lät ditt uttal likadant?", color = Palette.Ink)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GradeButton("Inte än", Palette.KanInte, Modifier.weight(1f)) { onGrade(Grade.KAN_INTE) }
+                    GradeButton("Nästan", Palette.Osaker, Modifier.weight(1f)) { onGrade(Grade.OSAKER) }
+                    GradeButton("Likadant", Palette.Kan, Modifier.weight(1f)) { onGrade(Grade.KAN) }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SentenceStep(w: Word, seed: Int, onSave: (String) -> Unit, onSkip: () -> Unit) {
-    var text by remember(seed) { mutableStateOf(w.ownSentence) }
-    val contains = text.contains(w.term.split('/', ',').first().trim().removePrefix("to ").take(5), ignoreCase = true)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun GradeButton(text: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = color), shape = RoundedCornerShape(12.dp),
+        modifier = modifier.height(52.dp)) { Text(text, fontWeight = FontWeight.SemiBold) }
+}
+
+/** Synonymläge: ge ett annat ord med samma betydelse. */
+@Composable
+private fun SynonymStep(c: CardCtx, counts: Triple<Int, Int, Int>, onGrade: (Grade) -> Unit) {
+    val w = c.w
+    var flipped by remember(c.seed) { mutableStateOf(false) }
+    val syn = w.allSynonyms().take(4).joinToString(", ")
+    StepColumn {
+        CardArea(c.remaining) {
+            FlipCard(
+                flipped = flipped, onTap = { flipped = !flipped }, modifier = Modifier.fillMaxSize(), seed = c.seed,
+                swipeEnabled = flipped, onSwipe = onGrade,
+                front = {
+                    SideLabel("Synonym")
+                    Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Ett annat ord för", color = Palette.Pencil)
+                        BigWord(w.term)
+                        Text("(${w.translation})", fontFamily = Hand, fontSize = 20.sp, color = Palette.Pencil)
+                    }
+                },
+                back = {
+                    SideLabel("Synonymer")
+                    Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        BigWord(syn, color = Palette.Green, max = 34)
+                        w.sense?.definition?.let { Text(it, fontSize = 13.sp, color = Palette.Pencil, textAlign = TextAlign.Center) }
+                    }
+                    SpeakButtons(syn, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                },
+            )
+        }
+        if (!flipped) BigButton("Vänd kortet") { flipped = true }
+        else Piles(counts, onGrade)
+    }
+}
+
+/** Djupförståelse: ordet i ett sammanhang – fyll i luckan. */
+@Composable
+private fun ClozeStep(c: CardCtx, sentence: String, onGrade: (Grade) -> Unit) {
+    val w = c.w
+    val split = remember(sentence) { SessionBuilder.clozeSplit(sentence, w.term) }
+    var text by remember(c.seed) { mutableStateOf("") }
+    var result by remember(c.seed) { mutableStateOf<Grade?>(null) }
+    if (split == null) { LaunchedEffect(c.seed) { onGrade(Grade.OSAKER) }; return }
+    val answer = split.second
+    fun check() {
+        if (result != null) return
+        val a = AnswerCheck.norm(text)
+        result = when {
+            a == AnswerCheck.norm(answer) || AnswerCheck.check(text, w.term).exact -> Grade.KAN
+            AnswerCheck.levenshtein(a, AnswerCheck.norm(answer)) <= 1 -> Grade.OSAKER
+            else -> Grade.KAN_INTE
+        }
+        c.speaker.speak(sentence, c.lang)
+    }
+    StepColumn {
+        CardArea(c.remaining, ratio = 1.25f) {
+            PaperCard(Modifier.fillMaxSize().rotate(-0.4f), seed = c.seed) {
+                SideLabel("I ett sammanhang")
+                Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val res = result
+                    Text(buildAnnotatedString {
+                        append(split.first)
+                        if (res == null) withStyle(SpanStyle(color = Palette.Margin)) { append(" _______ ") }
+                        else withStyle(SpanStyle(color = if (res == Grade.KAN) Palette.Kan else Palette.KanInte, fontWeight = FontWeight.Bold)) { append(answer) }
+                        append(split.third)
+                    }, fontFamily = Hand, fontSize = 26.sp, color = Palette.Ink, textAlign = TextAlign.Center, lineHeight = 30.sp)
+                    Text("Ledtråd: ${w.translation}", color = Palette.Pencil, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                    if (res != null) DeepInfo(w, c.settings, showContext = false)
+                }
+                if (result != null) SpeakButtons(sentence, c.lang, c.speaker, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+            }
+        }
+        OutlinedTextField(
+            value = text, onValueChange = { if (result == null) text = it }, singleLine = true,
+            label = { Text("Vilket ord saknas?") }, readOnly = result != null,
+            textStyle = TextStyle(fontFamily = Hand, fontSize = 24.sp),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { check() }),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        val r = result
+        if (r == null) BigButton("Rätta") { check() } else BigButton("Nästa") { onGrade(r) }
+    }
+}
+
+@Composable
+private fun SentenceStep(c: CardCtx, onSave: (String) -> Unit, onSkip: () -> Unit) {
+    val w = c.w
+    var text by remember(c.seed) { mutableStateOf(w.ownSentence) }
+    val contains = se.dadcoo.glosor.data.containsWord(text, w.term)
+    StepColumn {
         CardArea(0) {
-            PaperCard(Modifier.fillMaxSize().rotate(0.6f), seed = seed) {
+            PaperCard(Modifier.fillMaxSize().rotate(0.6f), seed = c.seed) {
                 SideLabel("Egen mening")
                 Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     BigWord(w.term)
                     Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Green)
-                    if (text.isNotBlank()) Text(text, fontFamily = Hand, fontSize = 20.sp, color = Palette.Ink,
+                    if (text.isNotBlank()) Text(highlight(text, w.term), fontFamily = Hand, fontSize = 20.sp, color = Palette.Ink,
                         textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
                 }
             }
@@ -411,9 +726,9 @@ private fun SentenceStep(w: Word, seed: Int, onSave: (String) -> Unit, onSkip: (
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
-        if (text.length > 3 && !contains) Text("Tips: ta med ordet \"${w.term}\" i meningen.", color = Palette.Osaker, fontSize = 13.sp)
+        if (text.length > 3 && !contains) Text("Ta med ordet \"${w.term}\" i meningen.", color = Palette.Osaker, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
-        BigButton("Spara meningen") { onSave(text) }
+        BigButton("Spara meningen") { if (contains || text.isBlank()) onSave(text) }
         TextButton(onClick = onSkip) { Text("Hoppa över") }
     }
 }
@@ -442,7 +757,7 @@ private fun EmptySession(onClose: () -> Unit) {
 @Composable
 private fun Finished(
     kind: Kind, kan: Int, osaker: Int, kanInte: Int, wrong: List<Pair<String, String>>,
-    decks: List<se.dadcoo.glosor.data.Deck>, onClose: () -> Unit,
+    decks: List<Deck>, onClose: () -> Unit,
     onTrainWords: (String, Set<String>) -> Unit, speaker: Speaker,
 ) {
     val total = kan + osaker + kanInte
@@ -499,7 +814,7 @@ private fun Finished(
 }
 
 @Composable
-private fun Stat(n: String, label: String, color: androidx.compose.ui.graphics.Color) {
+private fun Stat(n: String, label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(n, fontFamily = Hand, fontSize = 34.sp, color = color)
         Text(label, fontSize = 12.sp, color = Palette.Pencil)
