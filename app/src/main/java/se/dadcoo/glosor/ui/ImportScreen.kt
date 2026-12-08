@@ -137,6 +137,12 @@ fun ImportScreen(
             raw = lines.joinToString("\n")
             applyParse(lines)
             if (rows.isEmpty() && unpaired.isEmpty()) error = "Hittade ingen text. Prova att fota rakt ovanifrån i bra ljus."
+        } catch (e: SecurityException) {
+            error = "Appen fick inte läsa filen. Välj bilden via \"Nya glosor → Välj bild\" i stället, eller skriv in glosorna."
+            showRaw = true
+        } catch (e: OutOfMemoryError) {
+            error = "Bilden var för stor. Prova en skärmdump eller ett foto med lägre upplösning."
+            showRaw = true
         } catch (e: Throwable) {
             error = "Kunde inte läsa in: ${e.message ?: e.javaClass.simpleName}"
             showRaw = true

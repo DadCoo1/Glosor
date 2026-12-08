@@ -36,11 +36,11 @@ crashed() { adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" >/dev/null; }
 # 1. Första start, utan data
 adb shell am start -W -n $P/.MainActivity; sleep 6; shot 01-home; texts
 
-# 2. Dela en tabellbild -> OCR -> spara
-adb push .github/smoke/list.png /sdcard/Pictures/list.png
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/list.png; sleep 4
-ID=$(adb shell content query --uri content://media/external/images/media --projection _id --where "_display_name=\'list.png\'" | grep -o '_id=[0-9]*' | head -1 | cut -d= -f2)
-adb shell am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/$ID --grant-read-uri-permission -n $P/.MainActivity
+# 2. Dela en tabellbild via appens egen FileProvider -> OCR -> spara
+adb push .github/smoke/list.png /data/local/tmp/list.png
+adb shell chmod 644 /data/local/tmp/list.png
+adb shell run-as $P sh -c 'mkdir -p cache/photos && cp /data/local/tmp/list.png cache/photos/list.png'
+adb shell am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://$P.files/photos/list.png -n $P/.MainActivity
 sleep 30; shot 02-ocr; echo "== OCR-skärm =="; texts
 tap_text "Spara och börja" ; sleep 8; shot 03-learn; echo "== Lär in =="; texts
 
