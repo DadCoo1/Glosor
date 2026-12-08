@@ -31,6 +31,7 @@ import se.dadcoo.glosor.ui.StudyScreen
 sealed interface Screen {
     data object Home : Screen
     data object Settings : Screen
+    data class Lookup(val initial: String = "") : Screen
     data class Deck(val id: String) : Screen
     data class Import(val uris: List<Uri>, val text: String?, val deckId: String? = null, val manual: Boolean = false,
                       val token: Long = System.nanoTime()) : Screen
@@ -122,8 +123,10 @@ class MainActivity : ComponentActivity() {
                 onImport = { uris, text -> screen = Screen.Import(uris, text) },
                 onManual = { screen = Screen.Import(emptyList(), null, manual = true) },
                 onSettings = { screen = Screen.Settings },
+                onLookup = { screen = Screen.Lookup() },
             )
             Screen.Settings -> SettingsScreen(speaker, onBack = { screen = Screen.Home })
+            is Screen.Lookup -> se.dadcoo.glosor.ui.LookupScreen(speaker, current.initial, onBack = { screen = Screen.Home })
             is Screen.Deck -> DeckScreen(
                 deckId = current.id, speaker = speaker,
                 onBack = { screen = Screen.Home },

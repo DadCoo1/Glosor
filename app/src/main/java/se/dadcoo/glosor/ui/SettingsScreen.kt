@@ -138,6 +138,8 @@ fun SettingsScreen(speaker: se.dadcoo.glosor.audio.Speaker, onBack: () -> Unit) 
                         s.deepMode) { on -> repo.updateSettings { it.copy(deepMode = on) } }
                     ToggleRow("Synonymläge", "Visar och tränar synonymer, godtar synonymer när man skriver (inte i glosförhör)",
                         s.synonymMode) { on -> repo.updateSettings { it.copy(synonymMode = on) } }
+                    ToggleRow("Stavningsläge", "Skriv svaret på kortet innan det vänds – rättas bokstav för bokstav. Hörövningen blir diktamen.",
+                        s.spellingMode) { on -> repo.updateSettings { it.copy(spellingMode = on) } }
                     ToggleRow("Uttalsträning", "Lyssna, säg ordet och jämför – med taligenkänning om telefonen har den offline",
                         s.pronunciation) { on -> repo.updateSettings { it.copy(pronunciation = on) } }
                 }
@@ -181,7 +183,7 @@ fun SettingsScreen(speaker: se.dadcoo.glosor.audio.Speaker, onBack: () -> Unit) 
                 }
             }
 
-            Text("Glosor fungerar helt utan nätverk – appen saknar internetbehörighet. Textigenkänning sker med Tesseract direkt på telefonen. Förklaringar och synonymer kommer från WordNet 3.0 (Princeton University), inbyggt i appen.",
+            Text("Glosor fungerar helt utan nätverk – appen saknar internetbehörighet. Textigenkänning sker med Tesseract direkt på telefonen. Förklaringar och synonymer kommer från WordNet 3.0 (Princeton University). Svensk–engelsk ordbok: Folkets lexikon (KTH, CC BY-SA 2.5). Franska: WOLF/Open Multilingual Wordnet och Lefff. Allt är inbyggt i appen.",
                 fontSize = 12.sp, color = Palette.Pencil)
             Spacer(Modifier.height(30.dp))
         }

@@ -228,7 +228,9 @@ fun StudyScreen(
                     next()
                 }
                 is Step.Recall -> RecallStep(ctxCard, s.dir, Triple(kanInte, osaker, kan)) { g -> grade(s, s.dir, g, s.requeue) }
-                is Step.Write -> WriteStep(ctxCard, s.mock) { r -> grade(s, Direction.PRODUCERA, r.grade, s.requeue, spelledExact = r.exact) }
+                is Step.Write -> WriteStep(ctxCard, s.mock, s.dictation) { r ->
+                    grade(s, if (s.dictation) Direction.HORA else Direction.PRODUCERA, r.grade, s.requeue, spelledExact = r.exact)
+                }
                 is Step.Pronounce -> PronounceStep(ctxCard, listener) { g -> bump(s, g) { it.copy(pronouncedOk = it.pronouncedOk + 1) } }
                 is Step.Synonym -> SynonymStep(ctxCard, Triple(kanInte, osaker, kan)) { g -> bump(s, g) { it.copy(synonymOk = it.synonymOk + 1) } }
                 is Step.Cloze -> ClozeStep(ctxCard, s.sentence) { g -> bump(s, g) { it.copy(contextOk = it.contextOk + 1) } }
@@ -456,7 +458,7 @@ private fun SpellingDiff(answer: String, correct: String) {
 }
 
 @Composable
-private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) -> Unit) {
+private fun WriteStep(c: CardCtx, mock: Boolean, dictation: Boolean = false, onDone: (AnswerCheck.Result) -> Unit) {
     val w = c.w
     var field by remember(c.seed) { mutableStateOf(TextFieldValue("")) }
     val text = field.text
@@ -464,7 +466,10 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
     var copyField by remember(c.seed) { mutableStateOf(TextFieldValue("")) }
     val copy = copyField.text
     val focus = remember { FocusRequester() }
-    LaunchedEffect(c.seed) { try { focus.requestFocus() } catch (_: Exception) {} }
+    LaunchedEffect(c.seed) {
+        if (dictation) c.speaker.speak(w.term, c.lang)
+        try { focus.requestFocus() } catch (_: Exception) {}
+    }
     val synonyms = if (c.settings.synonymMode && !mock) w.allSynonyms() else emptyList()
     val r0 = result
     val correct = if (r0?.article == true) w.term.split('/', ',', ';').first().trim() else AnswerCheck.closest(text, w.term)
@@ -485,9 +490,16 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
             FlipCard(
                 flipped = result != null, onTap = {}, modifier = Modifier.fillMaxSize(), seed = c.seed, tone = tone,
                 front = {
-                    SideLabel("Svenska → ${c.langName}")
+                    SideLabel(if (dictation) "Diktamen · ${c.langName}" else "Svenska → ${c.langName}")
                     Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        BigWord(w.translation)
+                        if (dictation) {
+                            RoundIcon("🔊", size = 64) { c.speaker.speak(w.term, c.lang) }
+                            TextButton(onClick = { c.speaker.speak(w.term, c.lang, slow = true) }) { Text("🐢 Långsamt") }
+                        } else BigWord(w.translation)
+                        // Det man skriver syns på kortet, som om man skrev på det
+                        if (text.isNotBlank()) Text(text, fontFamily = Hand, fontSize = 32.sp, color = Palette.Deep,
+                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                        else if (!mock) Text("_______", fontFamily = Hand, fontSize = 28.sp, color = Palette.Rule, modifier = Modifier.padding(top = 8.dp))
                         if (c.settings.deepMode && !mock) {
                             val ex = w.contextSentence()
                             val split = if (ex.isNotBlank()) SessionBuilder.clozeSplit(ex, w.term) else null
@@ -498,9 +510,10 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
                 },
                 back = {
                     val r = result
-                    SideLabel(c.langName)
+                    SideLabel("Baksida · " + c.langName)
                     Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (r != null) {
+                            if (dictation) Text(w.translation, fontFamily = Hand, fontSize = 22.sp, color = Palette.Pencil)
                             val col = when (r.grade) { Grade.KAN -> Palette.Kan; Grade.OSAKER -> Palette.Osaker; Grade.KAN_INTE -> Palette.KanInte }
                             Text(r.message, color = col, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                             if (r.exact || r.synonym || r.article) BigWord(w.term, color = Palette.Ocean)
@@ -539,7 +552,7 @@ private fun WriteStep(c: CardCtx, mock: Boolean, onDone: (AnswerCheck.Result) ->
         Spacer(Modifier.height(16.dp))
         val r = result
         when {
-            r == null -> BigButton(if (mock) "Svara" else "Rätta") { check() }
+            r == null -> BigButton(if (mock) "Svara" else "Vänd och rätta") { check() }
             mustCopy && !copyOk -> {
                 BigButton("Skriv av ordet först") {}
                 TextButton(onClick = { onDone(r) }) { Text("Hoppa över", color = Palette.Pencil) }

@@ -17,6 +17,12 @@ Byggd på inlärningsprinciperna: aktiv återkallning, intervallrepetition, dubb
 - **Synonymläge (av/på):** visar och tränar synonymer och godtar synonymer när man skriver (inte i glosförhöret).
 - **Påminnelser:** på valda tider, bara när det finns något att träna, plus "första minnestestet" 10 minuter efter inlärning.
 
+## Slå upp
+Sökrutan på startsidan slår upp ord på svenska, engelska och franska: betydelse (svensk definition ur Folkets lexikon, engelsk ur WordNet), översättningar, exempelmeningar med översättning, synonymer, böjningar, genus och uttal. Tryck på ett ord för att slå upp det; uppslagna ord kan läggas till i en gloslista.
+
+## Stavningsläge
+Med stavningsläget på (listsidan eller Inställningar) skriver man svaret på kortet innan det vänds. Sedan vänds kortet, felaktiga bokstäver markeras och rätt stavning skrivs av. Hörövningen blir diktamen.
+
 ## Franska
 - Genus: le/la visas på korten i blått (maskulinum) och rosa (femininum); övningen "Le eller la?" tränar genus.
 - När man skriver: artikeln hör till glosan (saknad eller fel artikel = Osäker), accentfel = Osäker.
@@ -39,4 +45,4 @@ För att APK:n ska kunna uppdateras utan avinstallation, lägg in signeringsnyck
 `SIGNING_KEYSTORE_B64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
 Utan dem signeras APK:n med en tillfällig debug-nyckel.
 
-Språkdata: `tessdata_fast` (Apache 2.0). Ordbok: WordNet 3.0 © Princeton University (WordNet-licens), filtrerad till vanliga ord. Franska: WOLF (CeCILL-C) via Open Multilingual Wordnet 1.4 och Lefff 3.4 (LGPL-LR). Typsnitt: Patrick Hand (SIL OFL).
+Språkdata: `tessdata_fast` (Apache 2.0). Ordbok: WordNet 3.0 © Princeton University (WordNet-licens), filtrerad till vanliga ord. Franska: WOLF (CeCILL-C) via Open Multilingual Wordnet 1.4 och Lefff 3.4 (LGPL-LR). Svenska–engelska: Folkets lexikon, KTH (CC BY-SA 2.5). Typsnitt: Patrick Hand (SIL OFL).

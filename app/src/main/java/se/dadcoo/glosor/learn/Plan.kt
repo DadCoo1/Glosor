@@ -101,7 +101,9 @@ sealed interface Step {
                       override val phase: String, val requeue: Boolean = true) : Step
     /** Skriv ordet – rättstavning. */
     data class Write(override val deckId: String, override val wordId: String,
-                     override val phase: String = "Skriv orden", val requeue: Boolean = true, val mock: Boolean = false) : Step
+                     override val phase: String = "Skriv orden", val requeue: Boolean = true, val mock: Boolean = false,
+                     /** Diktamen: man hör ordet och skriver det */
+                     val dictation: Boolean = false) : Step
     /** Lyssna, säg ordet och jämför. */
     data class Pronounce(override val deckId: String, override val wordId: String, override val phase: String = "Uttal") : Step
     /** Ge en synonym. */
@@ -138,6 +140,21 @@ object SessionBuilder {
     }
 
     fun build(kind: Kind, decks: List<Deck>, s: Settings, onlyWordIds: Set<String>? = null): List<Step> {
+        val plain = buildPlain(kind, decks, s, onlyWordIds)
+        if (!s.spellingMode) return plain
+        // Stavningsläge: skriv svaret på kortet i stället för att bara vända det, och diktamen i hörövningen
+        return plain.map { st ->
+            when {
+                st is Step.Recall && st.dir == Direction.PRODUCERA ->
+                    Step.Write(st.deckId, st.wordId, "Skriv på kortet", requeue = st.requeue)
+                st is Step.Recall && st.dir == Direction.HORA ->
+                    Step.Write(st.deckId, st.wordId, "Diktamen", requeue = st.requeue, dictation = true)
+                else -> st
+            }
+        }
+    }
+
+    private fun buildPlain(kind: Kind, decks: List<Deck>, s: Settings, onlyWordIds: Set<String>?): List<Step> {
         val steps = mutableListOf<Step>()
         val now = System.currentTimeMillis()
         fun words(d: Deck) = d.words.filter { onlyWordIds == null || it.id in onlyWordIds }

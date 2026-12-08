@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +77,7 @@ fun HomeScreen(
     onImport: (uris: List<Uri>, text: String?) -> Unit,
     onManual: () -> Unit,
     onSettings: () -> Unit,
+    onLookup: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val repo = remember { Repository.get(ctx) }
@@ -136,8 +138,19 @@ fun HomeScreen(
                         Text("Glosor", fontFamily = Hand, fontSize = 44.sp, color = Palette.Deep, modifier = Modifier.weight(1f).padding(start = 4.dp))
                         if (st > 0) Text("🌊 $st", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ocean,
                             modifier = Modifier.padding(end = 4.dp))
+                        IconButton(onClick = onLookup) { Icon(Icons.Filled.Search, "Slå upp", tint = Palette.Deep) }
                         IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Inställningar", tint = Palette.Deep) }
                     }
+                }
+            }
+            item {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Foam).clickable(onClick = onLookup)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Search, null, tint = Palette.Ocean)
+                    Text("  Slå upp ett ord – svenska, engelska, franska", color = Palette.Pencil)
                 }
             }
             if (decks.isEmpty()) {

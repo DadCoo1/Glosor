@@ -155,7 +155,14 @@ fun DeckScreen(
                         BigButtonInline(if (plan.done) "✓ Klart i dag – kör igen" else "Starta") { onStudy(plan.kind) }
                     }
                 }
-                Text("Fler sätt att öva", fontSize = 12.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("Fler sätt att öva", fontSize = 12.sp, color = Palette.Pencil, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.FilterChip(
+                        selected = data.settings.spellingMode,
+                        onClick = { repo.updateSettings { it.copy(spellingMode = !it.spellingMode) } },
+                        label = { Text("✍️ Stavningsläge") },
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { onStudy(Kind.ALL) }, modifier = Modifier.weight(1f)) { Text("Hela listan", fontSize = 13.sp) }
                     OutlinedButton(onClick = { onStudy(Kind.SPELL) }, modifier = Modifier.weight(1f)) { Text("Stava", fontSize = 13.sp) }

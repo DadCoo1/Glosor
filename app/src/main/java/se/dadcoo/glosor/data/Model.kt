@@ -191,6 +191,8 @@ data class Settings(
     val deepMode: Boolean = true,
     /** Uttalsträning i passen */
     val pronunciation: Boolean = true,
+    /** Stavningsläge: skriv svaret på kortet innan det vänds (och diktamen i hörövningen) */
+    val spellingMode: Boolean = false,
 )
 
 @Serializable

@@ -19,7 +19,7 @@ object Dictionary {
     const val VERSION = 4
     private val cache = HashMap<String, Map<String, String>>()
 
-    private fun table(ctx: Context, asset: String): Map<String, String> = synchronized(cache) {
+    fun table(ctx: Context, asset: String): Map<String, String> = synchronized(cache) {
         cache.getOrPut(asset) {
             val m = HashMap<String, String>(90_000)
             GZIPInputStream(ctx.assets.open(asset)).bufferedReader().useLines { lines ->
@@ -41,7 +41,7 @@ object Dictionary {
         return FR_ARTICLES.firstOrNull { t.startsWith(it) }?.trim()?.replace('’', '\'')
     }
 
-    private fun candidates(term: String, lang: String): List<String> {
+    fun candidates(term: String, lang: String): List<String> {
         val first = term.split('/', ',', ';', '(').first().trim().lowercase()
             .replace('’', '\'').trim('.', '!', '?')
         val articles = if (lang == "fra") FR_ARTICLES.map { it.replace('’', '\'') } else EN_ARTICLES
