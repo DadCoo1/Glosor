@@ -29,6 +29,10 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/zipalign -c -P 16 -v 4 app/build/outputs/apk/release/app-release.apk | grep -E "lib/.*[.]so" | head -20
           $BT/zipalign -c -P 16 4 app/build/outputs/apk/release/app-release.apk
+      - name: Show signing certificate
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E "SHA-256|DN"
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk Glosor-${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
