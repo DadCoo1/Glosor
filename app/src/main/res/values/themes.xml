@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Glosor" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/desk</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <color name="desk">#FFF3EBDD</color>
+    <color name="ic_bg">#FF2F5D50</color>
+</resources>
