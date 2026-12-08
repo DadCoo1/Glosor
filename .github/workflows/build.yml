@@ -5,11 +5,18 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.SIGNING_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -34,7 +41,31 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E "SHA-256|DN"
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Glosor-${{ github.run_number }}.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Glosor-${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk Glosor.apk
+      - name: Release notes
+        if: env.HAS_KEY == 'true'
+        run: |
+          {
+            echo "**Ladda ner:** Glosor.apk nedan (samma fil som Glosor-${{ github.run_number }}.apk)."
+            echo
+            echo "Senaste versionen finns alltid på: https://github.com/${{ github.repository }}/releases/latest/download/Glosor.apk"
+            echo
+            echo "### Ändringar"
+            git log -1 --pretty=format:'- %s%n%n%b' | grep -v -E '^(Co-Authored-By|Claude-Session):'
+          } > notes.md
+      - name: Publish release
+        if: env.HAS_KEY == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Glosor 1.0.${{ github.run_number }}
+          body_path: notes.md
+          make_latest: true
+          files: |
+            Glosor.apk
+            Glosor-${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Glosor-APK-${{ github.run_number }}

@@ -22,8 +22,12 @@ Byggd på inlärningsprinciperna: aktiv återkallning, intervallrepetition, dubb
 - Textigenkänning med Tesseract (svenska, engelska, tyska, franska, spanska) direkt på telefonen.
 - Kolumner känns igen automatiskt; allt kan rättas innan listan sparas.
 
+## Ladda ner
+Senaste versionen: **https://github.com/DadCoo1/Glosor/releases/latest/download/Glosor.apk** (kräver inloggning så länge repot är privat).
+Alla versioner: https://github.com/DadCoo1/Glosor/releases
+
 ## Bygga
-GitHub Actions bygger en APK vid varje push till `main` (fliken Actions → senaste körningen → Artifacts).
+GitHub Actions bygger och signerar en APK vid varje push till `main` och publicerar den som en release (v1.0.<körningsnummer>).
 
 För att APK:n ska kunna uppdateras utan avinstallation, lägg in signeringsnyckeln som repo-secrets:
 `SIGNING_KEYSTORE_B64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
