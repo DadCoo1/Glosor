@@ -131,7 +131,9 @@ object SessionBuilder {
             .removePrefix("to ").removePrefix("a ").removePrefix("an ").removePrefix("the ").trim()
             .let { b -> Dictionary.frArticle(b)?.let { art -> b.removePrefix(art).trim() } ?: b }
         if (base.length < 2) return null
-        val m = Regex("(?i)(?<!\\p{L})" + Regex.escape(base) + "\\p{L}{0,3}(?!\\p{L})").find(sentence) ?: return null
+        val stem = if (base.length >= 5 && base.endsWith("e")) base.dropLast(1) else if (base.endsWith("y")) base.dropLast(1) else base
+        val m = Regex("(?i)(?<!\\p{L})(?:" + Regex.escape(base) + "|" + Regex.escape(stem) + ")" + se.dadcoo.glosor.data.INFLECTIONS + "(?!\\p{L})")
+            .find(sentence) ?: return null
         return Triple(sentence.substring(0, m.range.first), m.value, sentence.substring(m.range.last + 1))
     }
 

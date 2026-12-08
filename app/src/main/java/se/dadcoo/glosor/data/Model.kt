@@ -55,6 +55,8 @@ data class Word(
     val lookedUp: Boolean = false,
     /** Riktiga exempelmeningar med ordet (ur inbyggd meningssamling) */
     val corpusExamples: List<String> = emptyList(),
+    /** Exempelmeningar per ordklass: "n", "v", "a", "r" */
+    val corpusByPos: Map<String, List<String>> = emptyMap(),
     /** Version av ordboken som ordet slogs upp i – ny version = slå upp igen */
     val dictVersion: Int = 0,
     /** Franska substantiv: "m", "f", "fm" eller "" */
@@ -90,11 +92,20 @@ data class Word(
         (extraSynonyms + (sense?.synonyms ?: emptyList()))
             .map { it.trim() }.filter { it.isNotEmpty() && !it.equals(term, true) }.distinct()
 
-    /** Alla meningar där ordet förekommer: egen, läxans, ordbokens och meningssamlingens. */
-    fun contextSentences(): List<String> =
-        (listOf(ownSentence, example) + (sense?.examples ?: emptyList()) + corpusExamples +
-            senses.flatMap { it.examples })
-            .filter { it.isNotBlank() && containsWord(it, term) }.distinct()
+    /**
+     * Meningar där ordet används i den valda betydelsen: egen, läxans, ordbokens exempel för
+     * just den betydelsen och meningssamlingens meningar med samma ordklass.
+     * Dubbletter (samma mening med annan versal eller skiljetecken) tas bort.
+     */
+    fun contextSentences(): List<String> {
+        val pos = posCode(sense?.pos)
+        val corpus = if (pos != null) corpusByPos[pos] ?: emptyList()
+                     else if (senses.isEmpty()) corpusByPos.values.flatten() else emptyList()
+        val seen = HashSet<String>()
+        return (listOf(ownSentence, example) + (sense?.examples ?: emptyList()) + corpus)
+            .filter { it.isNotBlank() && containsWord(it, term) }
+            .filter { seen.add(it.lowercase().replace(Regex("[^\\p{L}]+"), " ").trim()) }
+    }
 
     /** Bästa meningen att visa på gloskortet. */
     fun contextSentence(): String = when {
@@ -130,14 +141,23 @@ enum class Checkpoint(val label: String, val short: String) {
     MINNAS("Minnas det flera veckor senare", "minnas"),
 }
 
-/** Finns ordet (eller dess första fem bokstäver, för böjningar) i meningen? */
+/** Ordklass i ordboken -> kod i meningssamlingen. */
+fun posCode(pos: String?): String? = when (pos) {
+    "noun", "nom" -> "n"; "verb", "verbe" -> "v"; "adj" -> "a"; "adv" -> "r"; else -> null
+}
+
+/** Tillåtna böjningsändelser (inte valfria bokstäver: "tire" ska inte matcha "tired" av misstag i fel ord). */
+const val INFLECTIONS = "(?:s|es|ed|d|ing|ies|ied|er|est|ly|x|e|es)?"
+
+/** Finns ordet (i någon böjningsform) i meningen? */
 fun containsWord(sentence: String, term: String): Boolean {
     val base = term.split('/', ',', ';').first().trim().lowercase()
         .removePrefix("to ").removePrefix("a ").removePrefix("an ").removePrefix("the ").trim()
         .let { b -> Dictionary.frArticle(b)?.let { art -> b.removePrefix(art).trim() } ?: b }
     if (base.isEmpty()) return false
-    val s = sentence.lowercase()
-    return s.contains(base) || (base.length >= 6 && s.contains(base.take(base.length - 2)))
+    val stem = if (base.length >= 5 && base.endsWith("e")) base.dropLast(1) else if (base.endsWith("y")) base.dropLast(1) else base
+    val r = Regex("(?i)(?<!\\p{L})(" + Regex.escape(base) + "|" + Regex.escape(stem) + ")" + INFLECTIONS + "(?!\\p{L})")
+    return r.containsMatchIn(sentence)
 }
 
 @Serializable

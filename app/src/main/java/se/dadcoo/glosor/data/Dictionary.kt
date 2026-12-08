@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.zip.GZIPInputStream
 
@@ -15,7 +16,7 @@ import java.util.zip.GZIPInputStream
  * Filerna heter .dict (inte .gz) eftersom byggverktyget annars packar upp och döper om dem.
  */
 object Dictionary {
-    const val VERSION = 3
+    const val VERSION = 4
     private val cache = HashMap<String, Map<String, String>>()
 
     private fun table(ctx: Context, asset: String): Map<String, String> = synchronized(cache) {
@@ -110,11 +111,13 @@ object Dictionary {
         return candidates(term, "fra").firstNotNullOfOrNull { m[it] } ?: ""
     }
 
-    /** Riktiga engelska meningar med ordet (Brown-korpusen, Gutenberg och WordNet). */
-    fun sentences(ctx: Context, term: String): List<String> {
+    /** Riktiga engelska meningar med ordet, per ordklass (Brown-korpusen, Gutenberg och WordNet). */
+    fun sentences(ctx: Context, term: String): Map<String, List<String>> {
         val m = table(ctx, "dict/ex.dict")
-        val raw = candidates(term, "eng").firstNotNullOfOrNull { m[it] } ?: return emptyList()
-        return try { Json.parseToJsonElement(raw).jsonArray.map { it.jsonPrimitive.content } } catch (e: Exception) { emptyList() }
+        val raw = candidates(term, "eng").firstNotNullOfOrNull { m[it] } ?: return emptyMap()
+        return try {
+            Json.parseToJsonElement(raw).jsonObject.mapValues { (_, v) -> v.jsonArray.map { it.jsonPrimitive.content } }
+        } catch (e: Exception) { emptyMap() }
     }
 
     fun supported(lang: String) = lang == "eng" || lang == "fra"
@@ -129,7 +132,8 @@ object Dictionary {
                 w.copy(
                     senses = lookup(ctx, w.term, deck.lang),
                     senseIdx = if (w.lookedUp) w.senseIdx else 0,
-                    corpusExamples = if (deck.lang == "eng") sentences(ctx, w.term) else emptyList(),
+                    corpusExamples = emptyList(),
+                    corpusByPos = if (deck.lang == "eng") sentences(ctx, w.term) else emptyMap(),
                     gender = if (deck.lang == "fra") gender(ctx, w.term) else "",
                     lookedUp = true, dictVersion = VERSION,
                 )
@@ -139,7 +143,7 @@ object Dictionary {
 
     /** Kopiera in uppslagna fält till ordet (används när uppslaget gjorts i bakgrunden). */
     fun merge(w: Word, e: Word): Word = w.copy(
-        senses = e.senses, senseIdx = e.senseIdx, corpusExamples = e.corpusExamples,
+        senses = e.senses, senseIdx = e.senseIdx, corpusExamples = e.corpusExamples, corpusByPos = e.corpusByPos,
         gender = e.gender, lookedUp = true, dictVersion = e.dictVersion,
     )
 }
