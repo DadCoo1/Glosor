@@ -58,7 +58,20 @@ adb shell am start -W -n $P/.MainActivity; sleep 10; shot 08-restart; echo "== E
 adb shell am force-stop $P; sleep 1
 adb shell am start -W -n $P/.MainActivity; sleep 10; shot 09-restart2; texts
 
-# 6. Slumpklick
+# 6. Grammatik: alla tre språken, ett ämne var, självtest
+swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
+tap_text "Svenska" && sleep 3 && texts | head -8
+tap_text "Ordklasser" && sleep 3 && shot 10-grammar-sv
+for i in 1 2 3 4 5 6 7 8; do swipe_up; done; shot 11-ramsor
+tap_text "Testa dig själv" && sleep 3 && texts | head -10
+adb shell input tap 540 1150; sleep 2; shot 12-quiz; texts | grep -E "Rätt|Inte riktigt" | head -2
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+tap_text "Engelska" && sleep 2 && tap_text "Oregelbundna verb" && sleep 3 && shot 13-grammar-en
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap_text "Franska" && sleep 2 && tap_text "Passé composé" && sleep 3 && shot 14-grammar-fr && texts | head -6
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+
+# 7. Slumpklick
 adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 -v 1500 > $OUT/monkey.txt 2>&1
 
 adb logcat -d > $OUT/logcat.txt
