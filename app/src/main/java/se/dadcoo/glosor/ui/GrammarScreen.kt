@@ -219,15 +219,65 @@ private fun TopicScreen(t: GTopic, lang: String, speaker: Speaker, score: Gramma
     }
 }
 
+/**
+ * Tabell med raka kolumner: varje kolumn får samma bredd i alla rader (bredaste cellen, högst 230 dp),
+ * alla celler i en rad får samma höjd, och tabellen fyller bredden om den får plats – annars kan den scrollas i sidled.
+ */
 @Composable
 private fun GrammarTable(rows: List<List<String>>) {
-    Column(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())
-        .border(1.dp, Palette.Rule, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))) {
-        rows.forEachIndexed { r, row ->
-            Row(Modifier.background(if (r == 0) Palette.DeskDark else if (r % 2 == 0) Palette.Foam else Color.Transparent)) {
-                row.forEach { cell ->
-                    Text(rich(cell), Modifier.widthIn(min = 92.dp, max = 220.dp).padding(horizontal = 10.dp, vertical = 7.dp),
-                        fontSize = 14.sp, fontWeight = if (r == 0) FontWeight.SemiBold else FontWeight.Normal, color = Palette.Ink)
+    val cols = rows.maxOfOrNull { it.size } ?: return
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        val available = constraints.maxWidth
+        Box(Modifier.horizontalScroll(rememberScrollState())
+            .border(1.dp, Palette.Rule, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))) {
+            androidx.compose.ui.layout.Layout(content = {
+                rows.forEachIndexed { r, row ->
+                    for (c in 0 until cols) {
+                        val bg = if (r == 0) Palette.DeskDark else if (r % 2 == 0) Palette.Foam else Palette.Paper
+                        Box(Modifier.background(bg)) {
+                            Text(rich(row.getOrElse(c) { "" }), Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                fontSize = 14.sp, lineHeight = 19.sp, color = Palette.Ink,
+                                fontWeight = if (r == 0) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                    }
+                }
+            }) { measurables, _ ->
+                val minW = 56.dp.roundToPx(); val maxW = 230.dp.roundToPx()
+                val widths = IntArray(cols)
+                measurables.forEachIndexed { i, m ->
+                    val c = i % cols
+                    widths[c] = maxOf(widths[c], m.maxIntrinsicWidth(Int.MAX_VALUE).coerceIn(minW, maxW))
+                }
+                // Fyll ut till hela bredden om tabellen är smalare än skärmen
+                val total = widths.sum()
+                if (total in 1 until available) {
+                    val extra = available - total
+                    var given = 0
+                    for (c in 0 until cols) {
+                        val add = if (c == cols - 1) extra - given else extra * widths[c] / total
+                        widths[c] += add; given += add
+                    }
+                }
+                val rowCount = (measurables.size + cols - 1) / cols
+                val heights = IntArray(rowCount)
+                measurables.forEachIndexed { i, m ->
+                    val r = i / cols
+                    heights[r] = maxOf(heights[r], m.minIntrinsicHeight(widths[i % cols]))
+                }
+                val placeables = measurables.mapIndexed { i, m ->
+                    m.measure(androidx.compose.ui.unit.Constraints.fixed(widths[i % cols], heights[i / cols]))
+                }
+                val tableW = widths.sum(); val tableH = heights.sum()
+                layout(tableW, tableH) {
+                    var y = 0
+                    for (r in 0 until rowCount) {
+                        var x = 0
+                        for (c in 0 until cols) {
+                            placeables[r * cols + c].placeRelative(x, y)
+                            x += widths[c]
+                        }
+                        y += heights[r]
+                    }
                 }
             }
         }
