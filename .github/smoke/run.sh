@@ -58,17 +58,17 @@ adb shell am start -W -n $P/.MainActivity; sleep 10; shot 08-restart; echo "== E
 adb shell am force-stop $P; sleep 1
 adb shell am start -W -n $P/.MainActivity; sleep 10; shot 09-restart2; texts
 
-# 6. Grammatik: alla tre språken, ett ämne var, självtest
 swipe_up() { adb shell input swipe 540 1900 540 700 300; sleep 1; }
+# 6. Grammatik
 tap_text "Svenska" && sleep 3 && texts | head -8
-tap_text "Ordklasser" && sleep 3 && shot 10-grammar-sv
+tap_text "Ordklasser" && sleep 4 && shot 10-grammar-sv && swipe_up && shot 10b-grammar-sv
 echo "== Tabellceller (vänsterkant x) =="
 ui | tr '>' '\n' | grep -E 'text="(Substantiv|Verb|Adjektiv|Adverb|Pronomen|namn på saker|vad någon gör|beskriver hur något|ersätter ett substantiv|bil, Sara|springa, äter|stor, rolig|jag, hon)' | grep -o 'text="[^"]*".*bounds="[^"]*"' | sed -E 's/text="([^"]{0,22})[^"]*".*bounds="\[([0-9]+),([0-9]+)\].*/x=\2 y=\3 \1/' | sort -t= -k3 -n
 for i in 1 2 3 4 5 6 7 8; do swipe_up; done; shot 11-ramsor
 tap_text "Testa dig själv" && sleep 3 && texts | head -10
 adb shell input tap 540 1150; sleep 2; shot 12-quiz; texts | grep -E "Rätt|Inte riktigt" | head -2
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
-tap_text "Engelska" && sleep 2 && tap_text "Oregelbundna verb" && sleep 3 && shot 13-grammar-en
+tap_text "Engelska" && sleep 2 && tap_text "Oregelbundna verb" && sleep 4 && swipe_up && shot 13-grammar-en
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "Franska" && sleep 2 && tap_text "Passé composé" && sleep 3 && shot 14-grammar-fr && texts | head -6
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
