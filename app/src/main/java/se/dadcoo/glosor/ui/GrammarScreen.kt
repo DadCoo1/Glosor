@@ -249,17 +249,26 @@ private fun GrammarTable(rows: List<List<String>>) {
                     val c = i % cols
                     widths[c] = maxOf(widths[c], m.maxIntrinsicWidth(Int.MAX_VALUE).coerceIn(minW, maxW))
                 }
-                // För bred? Krymp kolumnerna (texten radbryts) så att hela tabellen syns, så länge minsta bredd räcker
-                val wide = widths.sum()
-                val minCol = 72.dp.roundToPx()
-                if (wide > available && cols * minCol <= available) {
-                    for (c in 0 until cols) widths[c] = maxOf(minCol, widths[c] * available / wide)
-                    var over = widths.sum() - available
-                    while (over > 0) {
-                        val c = widths.indices.maxByOrNull { widths[it] } ?: break
-                        val cut = minOf(over, widths[c] - minCol)
-                        if (cut <= 0) break
-                        widths[c] -= cut; over -= cut
+                // För bred? Krymp kolumnerna så att hela tabellen syns. Ingen kolumn blir smalare än sitt
+                // längsta ord (inga ord delas mitt itu) – det som krymps är kolumner med text som kan radbrytas.
+                val mins = IntArray(cols)
+                measurables.forEachIndexed { i, m ->
+                    val c = i % cols
+                    mins[c] = maxOf(mins[c], m.minIntrinsicWidth(Int.MAX_VALUE).coerceAtMost(widths[c]))
+                }
+                val excess = widths.sum() - available
+                if (excess > 0) {
+                    val slack = IntArray(cols) { widths[it] - mins[it] }
+                    val slackTotal = slack.sum()
+                    if (slackTotal > 0) {
+                        val cut = minOf(excess, slackTotal)
+                        var given = 0
+                        val order = (0 until cols).sortedByDescending { slack[it] }
+                        for ((k, c) in order.withIndex()) {
+                            val d = if (k == order.lastIndex) cut - given else (cut.toLong() * slack[c] / slackTotal).toInt()
+                            val dd = minOf(d, slack[c])
+                            widths[c] -= dd; given += dd
+                        }
                     }
                 }
                 // Fyll ut till hela bredden om tabellen är smalare än skärmen
