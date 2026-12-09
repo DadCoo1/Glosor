@@ -83,7 +83,17 @@ class Repository private constructor(private val file: File) {
         update { parsed }
     }
 
-    fun updateSettings(block: (Settings) -> Settings) = update { it.copy(settings = block(it.settings)) }
+    fun saveGrammarScore(topicId: String, percent: Int) = update { d ->
+        val old = d.grammarScores[topicId] ?: GrammarScore()
+        // Bara lyckade försök (minst 80 %) flyttar fram nästa repetition
+        val attempts = if (percent >= 80) old.attempts + 1 else maxOf(1, old.attempts)
+        d.copy(
+            grammarScores = d.grammarScores + (topicId to GrammarScore(maxOf(old.best, percent), percent, System.currentTimeMillis(), attempts)),
+            practiceDays = d.practiceDays + LocalDate.now().toEpochDay(),
+        )
+    }
+
+        fun updateSettings(block: (Settings) -> Settings) = update { it.copy(settings = block(it.settings)) }
 
     companion object {
         @Volatile private var instance: Repository? = null

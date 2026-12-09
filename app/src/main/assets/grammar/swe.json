@@ -1,0 +1,1075 @@
+{
+"lang": "swe",
+"title": "Svensk grammatik",
+"topics": [
+{
+"id": "sv-ordklasser",
+"icon": "🧩",
+"title": "Ordklasser",
+"intro": "Alla ord hör till en **ordklass**. Ordklassen säger vad ordet gör i språket – om det är ett namn på något, en handling, en beskrivning och så vidare. Kan du ordklasserna blir resten av grammatiken mycket lättare.",
+"sections": [
+{
+"h": "De vanligaste ordklasserna",
+"table": [
+[
+"Ordklass",
+"Vad den gör",
+"Exempel"
+],
+[
+"Substantiv",
+"namn på saker, personer, platser, känslor",
+"bil, Sara, Göteborg, glädje"
+],
+[
+"Verb",
+"vad någon gör eller vad som händer",
+"springa, äter, var, blir"
+],
+[
+"Adjektiv",
+"beskriver hur något är",
+"stor, rolig, blå"
+],
+[
+"Adverb",
+"beskriver hur, var, när något händer",
+"snabbt, här, ofta, inte"
+],
+[
+"Pronomen",
+"ersätter ett substantiv",
+"jag, hon, den, vem, någon"
+],
+[
+"Preposition",
+"visar läge eller förhållande",
+"på, i, under, efter"
+],
+[
+"Konjunktion",
+"binder ihop likvärdiga led",
+"och, men, eller, för, så"
+],
+[
+"Subjunktion",
+"inleder en bisats",
+"att, eftersom, när, om, som"
+],
+[
+"Räkneord",
+"tal och ordning",
+"tre, tjugo, tredje"
+],
+[
+"Interjektion",
+"utrop och ljud",
+"aj, hej, oj, mjau"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Testa ordet",
+"text": "Osäker? Prova att sätta ordet i en testmening:\n• **Substantiv**: kan du sätta *en* eller *ett* framför? (en bil, ett hus)\n• **Verb**: kan du sätta *att* framför? (att springa)\n• **Adjektiv**: passar det i *en ___ bil*? (en snabb bil)\n• **Adverb**: svarar det på *hur? var? när?* om ett verb? (hon sprang *snabbt*)",
+"table": [],
+"examples": []
+},
+{
+"h": "Konjunktion eller subjunktion?",
+"text": "**Konjunktioner** binder ihop två likvärdiga delar: *Jag är trött **och** hungrig.*\n**Subjunktioner** inleder en bisats som är beroende av huvudsatsen: *Jag stannar hemma **eftersom** jag är sjuk.*",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Ordklassramsan",
+"text": "Substantiv är namn på ting – som bil och båt och guldring.\nVerb är allt som görs och sker – springa, äta, sova mer.\nAdjektiv säger hur det är – snäll och stor och lite tvär.\nAdverb svarar hur och när – snabbt och ofta, där och här."
+},
+{
+"title": "Konjunktionerna – OMEFS",
+"text": "De vanligaste konjunktionerna: **O**ch, **M**en, **E**ller, **F**ör, **S**å – ”OMEFS”."
+}
+],
+"quiz": [
+{
+"q": "Vilken ordklass är ordet ”glädje”?",
+"o": [
+"Substantiv",
+"Adjektiv",
+"Verb",
+"Adverb"
+],
+"a": 0,
+"why": "Man kan säga *en glädje* / *glädjen* – det är ett namn på en känsla."
+},
+{
+"q": "Vilken ordklass är ”snabbt” i meningen ”Hon sprang snabbt”?",
+"o": [
+"Adjektiv",
+"Adverb",
+"Verb",
+"Preposition"
+],
+"a": 1,
+"why": "Det beskriver *hur* hon sprang – ett adverb."
+},
+{
+"q": "Vilket ord är en subjunktion?",
+"o": [
+"och",
+"men",
+"eftersom",
+"eller"
+],
+"a": 2,
+"why": "*Eftersom* inleder en bisats. De andra är konjunktioner."
+},
+{
+"q": "Vilken ordklass är ”under” i ”Katten ligger under bordet”?",
+"o": [
+"Adverb",
+"Preposition",
+"Konjunktion",
+"Pronomen"
+],
+"a": 1,
+"why": "Det visar läget i förhållande till bordet – en preposition."
+},
+{
+"q": "Vilket ord är ett pronomen?",
+"o": [
+"hus",
+"någon",
+"grön",
+"läsa"
+],
+"a": 1,
+"why": "*Någon* ersätter ett substantiv (en person)."
+}
+]
+},
+{
+"id": "sv-substantiv",
+"icon": "🏠",
+"title": "Substantiv",
+"intro": "Substantiv är namn på saker, personer, djur, platser och känslor. De kan böjas i **numerus** (singular/plural), **species** (obestämd/bestämd form) och **genitiv**. De har också **genus** (en- eller ett-ord).",
+"sections": [
+{
+"h": "Genus: en eller ett",
+"text": "Svenska har två genus: **utrum** (en-ord) och **neutrum** (ett-ord). Det finns ingen säker regel – lär dig ordet tillsammans med *en* eller *ett*.\n• en bil, en katt, en idé\n• ett hus, ett äpple, ett barn",
+"table": [],
+"examples": []
+},
+{
+"h": "Böjning",
+"table": [
+[
+"",
+"Singular obestämd",
+"Singular bestämd",
+"Plural obestämd",
+"Plural bestämd"
+],
+[
+"en-ord",
+"en bil",
+"bilen",
+"bilar",
+"bilarna"
+],
+[
+"ett-ord",
+"ett hus",
+"huset",
+"hus",
+"husen"
+],
+[
+"",
+"en flicka",
+"flickan",
+"flickor",
+"flickorna"
+],
+[
+"",
+"ett äpple",
+"äpplet",
+"äpplen",
+"äpplena"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Genitiv",
+"text": "Genitiv visar ägande och bildas med **-s** utan apostrof på svenska: *Saras cykel*, *bilens motor*. Slutar ordet redan på s blir det ingen extra ändelse eller en apostrof: *Lars’ cykel* eller *Lars cykel*.",
+"table": [],
+"examples": []
+},
+{
+"h": "Egennamn och vanliga substantiv",
+"text": "**Egennamn** (namn på personer, platser, märken) skrivs med stor bokstav: *Maja, Sverige, Volvo*. Veckodagar och månader skrivs med **liten** bokstav: *måndag, januari*.",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Apostrof-regeln",
+"text": "”På svenska hänger s:et fast – ingen apostrof, ingen hast!” Saras bok, inte *Sara’s bok*."
+},
+{
+"title": "Små bokstäver",
+"text": "”Måndag till söndag, januari till december – små bokstäver i alla dagar och månader.”"
+}
+],
+"quiz": [
+{
+"q": "Vilken form är ”bilarna”?",
+"o": [
+"Singular bestämd",
+"Plural obestämd",
+"Plural bestämd",
+"Genitiv"
+],
+"a": 2,
+"why": "Flera bilar (plural) som vi vet vilka (bestämd)."
+},
+{
+"q": "Hur skriver man genitiv av Sara?",
+"o": [
+"Sara’s",
+"Saras",
+"Sara-s",
+"Sara s"
+],
+"a": 1,
+"why": "Svensk genitiv har ingen apostrof: *Saras*."
+},
+{
+"q": "Vilket ord är ett ett-ord (neutrum)?",
+"o": [
+"bil",
+"äpple",
+"katt",
+"flicka"
+],
+"a": 1,
+"why": "*ett äpple*."
+},
+{
+"q": "Hur skrivs veckodagar på svenska?",
+"o": [
+"Måndag",
+"måndag",
+"MÅNDAG",
+"Spelar ingen roll"
+],
+"a": 1,
+"why": "Med liten bokstav, till skillnad från engelskans *Monday*."
+}
+]
+},
+{
+"id": "sv-verb",
+"icon": "🏃",
+"title": "Verb och tempus",
+"intro": "Verb berättar vad någon gör eller vad som händer. Verbets **tempus** (tidsform) visar *när* det händer. Det verb som visar tempus i en sats kallas det **finita verbet**.",
+"sections": [
+{
+"h": "Verbformerna",
+"table": [
+[
+"Form",
+"Exempel",
+"Används till"
+],
+[
+"Infinitiv",
+"att spela",
+"grundform, efter *att* och hjälpverb"
+],
+[
+"Presens",
+"spelar",
+"nu, vanor, framtid ibland"
+],
+[
+"Preteritum",
+"spelade",
+"det som hände och är avslutat"
+],
+[
+"Supinum",
+"(har) spelat",
+"används med *har/hade*"
+],
+[
+"Imperativ",
+"spela!",
+"uppmaningar"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Sammansatta tempus",
+"table": [
+[
+"Tempus",
+"Bildas med",
+"Exempel"
+],
+[
+"Perfekt",
+"har + supinum",
+"Jag **har spelat** fotboll."
+],
+[
+"Pluskvamperfekt",
+"hade + supinum",
+"Jag **hade spelat** innan det regnade."
+],
+[
+"Futurum",
+"ska / kommer att + infinitiv",
+"Jag **ska spela** i morgon. Det **kommer att regna**."
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Svaga och starka verb",
+"text": "**Svaga verb** får ändelse i preteritum: spela – spelade, köpa – köpte, bo – bodde.\n**Starka verb** byter vokal: springa – sprang – sprungit, skriva – skrev – skrivit, bära – bar – burit.\nStarka verb måste man lära sig utantill, precis som oregelbundna verb på engelska.",
+"table": [],
+"examples": []
+},
+{
+"h": "Hjälpverb",
+"text": "Hjälpverb står tillsammans med ett huvudverb i infinitiv: *kan, ska, vill, måste, får, bör*. Exempel: *Jag **kan** simma.* (kan = hjälpverb, simma = huvudverb)",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Tidslinjen",
+"text": "Pluskvamperfekt ← Preteritum ← **NU = Presens** → Futurum\n”Hade gjort – gjorde – gör – ska göra.”"
+},
+{
+"title": "Supinum = med ”har”",
+"text": "”Har du något framför dig? Då är det supinum!” – har skrivit, har sprungit, hade ätit."
+}
+],
+"quiz": [
+{
+"q": "Vilket tempus är ”jag har läst”?",
+"o": [
+"Preteritum",
+"Perfekt",
+"Pluskvamperfekt",
+"Presens"
+],
+"a": 1,
+"why": "*har* + supinum = perfekt."
+},
+{
+"q": "Vilket tempus är ”hon hade gått”?",
+"o": [
+"Perfekt",
+"Preteritum",
+"Pluskvamperfekt",
+"Futurum"
+],
+"a": 2,
+"why": "*hade* + supinum = pluskvamperfekt."
+},
+{
+"q": "Vilken är preteritum av ”springa”?",
+"o": [
+"springde",
+"sprang",
+"sprungit",
+"springer"
+],
+"a": 1,
+"why": "Starkt verb: springa – sprang – sprungit."
+},
+{
+"q": "Vilket ord är imperativ?",
+"o": [
+"läsa",
+"läser",
+"läs!",
+"läst"
+],
+"a": 2,
+"why": "Imperativ är uppmaningsformen: *Läs!*"
+},
+{
+"q": "Vilket är det finita verbet i ”Jag vill åka hem”?",
+"o": [
+"vill",
+"åka",
+"hem",
+"jag"
+],
+"a": 0,
+"why": "*Vill* visar tempus (presens). *Åka* står i infinitiv."
+}
+]
+},
+{
+"id": "sv-adjektiv",
+"icon": "🎨",
+"title": "Adjektiv och komparation",
+"intro": "Adjektiv beskriver hur något är. De **böjs efter substantivet** (kongruens) och kan **kompareras** – jämföras.",
+"sections": [
+{
+"h": "Kongruens – adjektivet anpassar sig",
+"table": [
+[
+"",
+"en-ord",
+"ett-ord",
+"plural / bestämd"
+],
+[
+"obestämd",
+"en stor bil",
+"ett stort hus",
+"stora bilar"
+],
+[
+"bestämd",
+"den stora bilen",
+"det stora huset",
+"de stora bilarna"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Komparation",
+"table": [
+[
+"Positiv",
+"Komparativ",
+"Superlativ"
+],
+[
+"glad",
+"gladare",
+"gladast"
+],
+[
+"stor",
+"större",
+"störst"
+],
+[
+"god / bra",
+"bättre",
+"bäst"
+],
+[
+"dålig",
+"sämre",
+"sämst"
+],
+[
+"liten",
+"mindre",
+"minst"
+],
+[
+"gammal",
+"äldre",
+"äldst"
+],
+[
+"intressant",
+"mer intressant",
+"mest intressant"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Mer och mest",
+"text": "Långa adjektiv och adjektiv som slutar på *-isk* eller är particip kompareras ofta med **mer** och **mest**: *mer praktisk, mest spännande*. Säg aldrig *mer gladare* – det blir dubbelt!",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Positiv – komparativ – superlativ",
+"text": "”Bra, bättre, bäst – men bäst av allt är att kunna resten!”\n**P**ositiv **K**ompar **S**uper: ”Pippi Kan Simma” – i den ordningen."
+},
+{
+"title": "Ett-ord får -t",
+"text": "”Ett stort hus, ett rött tak – ett-ordet vill ha ett t på sak.”"
+}
+],
+"quiz": [
+{
+"q": "Vad är komparativ av ”gammal”?",
+"o": [
+"gammalare",
+"äldre",
+"mer gammal",
+"äldst"
+],
+"a": 1,
+"why": "Oregelbunden: gammal – äldre – äldst."
+},
+{
+"q": "Vilken form är rätt?",
+"o": [
+"ett stor hus",
+"ett stort hus",
+"ett stora hus",
+"ett större hus (obestämd positiv)"
+],
+"a": 1,
+"why": "Ett-ord får -t i obestämd form: *ett stort hus*."
+},
+{
+"q": "Vad är superlativ av ”bra”?",
+"o": [
+"bättre",
+"bäst",
+"braast",
+"mest bra"
+],
+"a": 1,
+"why": "bra – bättre – bäst."
+},
+{
+"q": "Vilket är fel?",
+"o": [
+"mer spännande",
+"mest praktisk",
+"mer gladare",
+"gladast"
+],
+"a": 2,
+"why": "*Gladare* är redan komparativ – *mer gladare* blir dubbelt."
+}
+]
+},
+{
+"id": "sv-pronomen",
+"icon": "👥",
+"title": "Pronomen – de eller dem?",
+"intro": "Pronomen ersätter substantiv. **Personliga pronomen** har två former: **subjektsform** (den som gör något) och **objektsform** (den som något händer med).",
+"sections": [
+{
+"h": "Personliga pronomen",
+"table": [
+[
+"Subjektsform",
+"Objektsform",
+"Possessiv (ägande)"
+],
+[
+"jag",
+"mig",
+"min/mitt/mina"
+],
+[
+"du",
+"dig",
+"din/ditt/dina"
+],
+[
+"han / hon / hen",
+"honom / henne / hen",
+"hans / hennes / hens"
+],
+[
+"den / det",
+"den / det",
+"dess"
+],
+[
+"vi",
+"oss",
+"vår/vårt/våra"
+],
+[
+"ni",
+"er",
+"er/ert/era"
+],
+[
+"de",
+"dem",
+"deras"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "De eller dem?",
+"text": "**De** är subjektsform: ***De** spelar fotboll.*\n**Dem** är objektsform och står efter prepositioner: *Jag såg **dem**. Jag gick med **dem**.*\nI tal säger många ”dom” – men i skrift måste du välja rätt.",
+"table": [],
+"examples": []
+},
+{
+"h": "Sin eller hans/hennes?",
+"text": "**Sin/sitt/sina** syftar tillbaka på subjektet i samma sats: *Maja tog **sin** cykel.* (Majas egen)\n**Hennes** betyder någon annans: *Maja tog **hennes** cykel.* (en annan tjejs cykel)",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "They–them-tricket",
+"text": "Byt till engelska! Säger du **they** → skriv **de**. Säger du **them** → skriv **dem**.\n*De (they) är snälla. Jag gillar dem (them).*"
+},
+{
+"title": "Jag–mig-testet",
+"text": "Tveksam? Byt ut mot **jag/mig**: *De* fungerar där *jag* fungerar, *dem* där *mig* fungerar."
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”Jag ringde ___ i går.”",
+"o": [
+"de",
+"dem"
+],
+"a": 1,
+"why": "Jag ringde *them* → dem."
+},
+{
+"q": "Välj rätt: ”___ kommer snart.”",
+"o": [
+"De",
+"Dem"
+],
+"a": 0,
+"why": "*They* are coming → De."
+},
+{
+"q": "Välj rätt: ”Elsa glömde ___ jacka.” (Elsas egen)",
+"o": [
+"hennes",
+"sin",
+"sitt"
+],
+"a": 1,
+"why": "Syftar på subjektet Elsa och *jacka* är ett en-ord → sin."
+},
+{
+"q": "Vilken är objektsform av ”vi”?",
+"o": [
+"vår",
+"oss",
+"våra",
+"vi"
+],
+"a": 1,
+"why": "vi – oss."
+}
+]
+},
+{
+"id": "sv-satsdelar",
+"icon": "🔎",
+"title": "Satsdelar",
+"intro": "När du tar isär en mening i **satsdelar** ser du vilken uppgift varje del har. Börja alltid med **predikatet** (verbet) – sedan hittar du resten med frågor.",
+"sections": [
+{
+"h": "Så hittar du satsdelarna",
+"table": [
+[
+"Satsdel",
+"Fråga",
+"Exempel: Ida gav sin bror en bok i går."
+],
+[
+"Predikat",
+"Vad händer? (verbet)",
+"gav"
+],
+[
+"Subjekt",
+"Vem/vad + predikatet?",
+"Ida (vem gav?)"
+],
+[
+"Direkt objekt",
+"Vem/vad + predikat + subjekt?",
+"en bok (vad gav Ida?)"
+],
+[
+"Indirekt objekt",
+"Till/åt/för vem?",
+"sin bror (till vem?)"
+],
+[
+"Adverbial",
+"När? Var? Hur? Varför?",
+"i går (när?)"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Predikativ",
+"text": "Efter verben **vara, bli, heta, verka, kallas** kommer inget objekt utan ett **predikativ** som beskriver subjektet: *Hunden är **trött**. Hon blev **läkare**.*",
+"table": [],
+"examples": []
+},
+{
+"h": "Arbetsgång",
+"text": "1. Hitta **predikatet** (alla verb som hör ihop: *har läst*, *ska åka*).\n2. Fråga **vem/vad + predikat** → subjekt.\n3. Fråga **vem/vad + predikat + subjekt** → objekt.\n4. Resten svarar ofta på när/var/hur/varför → adverbial.",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "P-S-O-A",
+"text": "”**P**izza **S**makar **O**st **A**lltid” – leta i ordningen **P**redikat, **S**ubjekt, **O**bjekt, **A**dverbial."
+},
+{
+"title": "Vara–bli–heta",
+"text": "”Är, blir, heter – då predikativ man letar!”"
+}
+],
+"quiz": [
+{
+"q": "Vad är subjektet i ”I morgon åker vi till Paris”?",
+"o": [
+"I morgon",
+"åker",
+"vi",
+"till Paris"
+],
+"a": 2,
+"why": "Vem åker? – vi."
+},
+{
+"q": "Vad är det direkta objektet i ”Leo köpte glass”?",
+"o": [
+"Leo",
+"köpte",
+"glass"
+],
+"a": 2,
+"why": "Vad köpte Leo? – glass."
+},
+{
+"q": "Vilken satsdel är ”glad” i ”Hon är glad”?",
+"o": [
+"Objekt",
+"Adverbial",
+"Predikativ",
+"Subjekt"
+],
+"a": 2,
+"why": "Efter *är* beskriver ordet subjektet – predikativ."
+},
+{
+"q": "Vilken satsdel är ”i skolan” i ”Vi äter lunch i skolan”?",
+"o": [
+"Objekt",
+"Adverbial",
+"Predikat",
+"Subjekt"
+],
+"a": 1,
+"why": "Svarar på *var?* – adverbial."
+},
+{
+"q": "Vad är predikatet i ”Hon har redan läst boken”?",
+"o": [
+"har",
+"har läst",
+"läst boken",
+"redan"
+],
+"a": 1,
+"why": "Båda verben hör ihop: *har läst*."
+}
+]
+},
+{
+"id": "sv-bisatser",
+"icon": "🧷",
+"title": "Huvudsats, bisats och BIFF",
+"intro": "En **huvudsats** kan stå ensam. En **bisats** kan inte stå ensam – den inleds oftast av en subjunktion (*att, eftersom, när, om, som, därför att, fast*) eller ett frågeord.",
+"sections": [
+{
+"h": "Exempel",
+"text": "*Jag stannar inne* (huvudsats) *eftersom det regnar* (bisats).\n*Hon sa **att** hon **inte** kunde komma.*",
+"table": [],
+"examples": []
+},
+{
+"h": "Ordföljd: var hamnar ”inte”?",
+"table": [
+[
+"Satstyp",
+"Ordföljd",
+"Exempel"
+],
+[
+"Huvudsats",
+"verbet före *inte*",
+"Jag **kommer inte** i dag."
+],
+[
+"Bisats",
+"*inte* före verbet",
+"…eftersom jag **inte kommer** i dag."
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Rak och omvänd ordföljd",
+"text": "I en huvudsats står det finita verbet alltid på **andra plats** (V2-regeln):\n*Jag **åker** hem i dag.* / *I dag **åker** jag hem.*\nBörjar meningen med något annat än subjektet byter subjekt och verb plats.",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "BIFF-regeln",
+"text": "**B**isats – **I**nte – **F**öre – **F**inita verbet.\n*…att hon **inte kom**.*  (inte *…att hon kom inte*)"
+},
+{
+"title": "Verbet på plats två",
+"text": "”Verbet vill alltid stå som tvåa i huvudsatsen – som en målvakt som aldrig lämnar sin plats.”"
+}
+],
+"quiz": [
+{
+"q": "Vilken mening är rätt?",
+"o": [
+"Han sa att han kunde inte komma.",
+"Han sa att han inte kunde komma."
+],
+"a": 1,
+"why": "BIFF: i bisatsen står *inte* före det finita verbet."
+},
+{
+"q": "Vilken mening följer V2-regeln?",
+"o": [
+"I går jag spelade fotboll.",
+"I går spelade jag fotboll."
+],
+"a": 1,
+"why": "Det finita verbet *spelade* ska stå på andra plats."
+},
+{
+"q": "Vilket ord inleder en bisats?",
+"o": [
+"och",
+"men",
+"när",
+"så"
+],
+"a": 2,
+"why": "*När* är en subjunktion och inleder bisats."
+},
+{
+"q": "Vad är bisatsen i ”Jag vet att du är trött”?",
+"o": [
+"Jag vet",
+"att du är trött",
+"du är"
+],
+"a": 1,
+"why": "Inleds av subjunktionen *att* och kan inte stå ensam."
+}
+]
+},
+{
+"id": "sv-stavning",
+"icon": "✏️",
+"title": "Stavning och skiljetecken",
+"intro": "Några stavningsregler och skiljetecken som många gör fel på. Lär dig dem en gång – sedan sitter de.",
+"sections": [
+{
+"h": "Dubbelteckning",
+"text": "Kort vokal följs ofta av **dubbel konsonant**, lång vokal av enkel: *glass – glas, villa – vila, tack – tak*.\nUndantag: **m** dubbeltecknas oftast inte i slutet av ord: *hem, kom, rum, dom* – men *hemma, komma, rummet*. (Några få undantag: *lamm, damm*.)",
+"table": [],
+"examples": []
+},
+{
+"h": "Särskrivning",
+"text": "Sammansatta ord skrivs **ihop** på svenska: *skolbuss, fotbollsmatch, glasskål*.\nSärskrivning ändrar betydelsen: *en brun hårig flicka* ≠ *en brunhårig flicka*; *rök fritt* ≠ *rökfritt*.",
+"table": [],
+"examples": []
+},
+{
+"h": "Och eller att?",
+"text": "Uttalas båda ”å”. Byt ut mot engelska: **and** = och, **to** = att.\n*Jag gillar **att** (to) läsa **och** (and) rita.*",
+"table": [],
+"examples": []
+},
+{
+"h": "Kommatecken och talstreck",
+"text": "• Komma före *men*: *Jag ville gå, **men** det regnade.*\n• Komma efter en bisats som inleder meningen: *När jag kom hem**,** åt jag.*\n• Repliker skrivs med talstreck (–) eller citattecken (”…”).",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "M-regeln",
+"text": "”Hem, kom, rum och dom – m:et står ensamt där ordet tar stopp, men dubblas när ordet fortsätter: hemma, komma, rummet!”"
+},
+{
+"title": "And/to-tricket",
+"text": "”Säger du **to** – skriv **att**. Säger du **and** – skriv **och**.”"
+}
+],
+"quiz": [
+{
+"q": "Hur stavas det?",
+"o": [
+"komm",
+"kom"
+],
+"a": 1,
+"why": "M dubbeltecknas inte i slutet av ord: *kom*."
+},
+{
+"q": "Välj rätt: ”Det är kul ___ simma.”",
+"o": [
+"och",
+"att"
+],
+"a": 1,
+"why": "*It's fun **to** swim* → att."
+},
+{
+"q": "Vilket är rätt skrivet?",
+"o": [
+"skol buss",
+"skolbuss",
+"skol-buss"
+],
+"a": 1,
+"why": "Sammansatta ord skrivs ihop."
+},
+{
+"q": "Hur stavas det?",
+"o": [
+"glas (som man äter)",
+"glass (som man äter)"
+],
+"a": 1,
+"why": "Kort vokal → dubbelteckning: *glass*. (*glas* dricker man ur)"
+}
+]
+},
+{
+"id": "sv-ordbildning",
+"icon": "🧱",
+"title": "Ordbildning",
+"intro": "Nya ord bildas genom **sammansättning** (två ord blir ett) eller **avledning** (man lägger till ett förled eller efterled).",
+"sections": [
+{
+"h": "Sammansättningar",
+"text": "Det sista ordet (**huvudledet**) bestämmer vad det är och vilket genus ordet får: *en fotboll* (boll), *ett skolhus* (hus).\nOfta sätts ett **fogemorfem** in mellan orden, oftast -s-: *fotboll**s**match, arbet**s**dag*, ibland -o- eller -e-: *veck**o**dag, läk**e**medel*.",
+"table": [],
+"examples": []
+},
+{
+"h": "Avledningar",
+"table": [
+[
+"Typ",
+"Exempel",
+"Betydelse"
+],
+[
+"o- (prefix)",
+"olycklig, osäker",
+"inte"
+],
+[
+"miss- (prefix)",
+"missförstå",
+"fel"
+],
+[
+"-het (suffix)",
+"lycklighet, frihet",
+"gör adjektiv till substantiv"
+],
+[
+"-are (suffix)",
+"lärare, bagare",
+"person som gör något"
+],
+[
+"-lig (suffix)",
+"vänlig, farlig",
+"gör adjektiv"
+]
+],
+"text": "",
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Sist bestämmer",
+"text": "”Det sista ordet är chefen: en **fot**boll är en boll, inte en fot!”"
+}
+],
+"quiz": [
+{
+"q": "Vilket genus har ”skolbuss”?",
+"o": [
+"en",
+"ett"
+],
+"a": 0,
+"why": "Huvudledet *buss* är ett en-ord → en skolbuss."
+},
+{
+"q": "Vad betyder prefixet ”o-” i ”oärlig”?",
+"o": [
+"mycket",
+"inte",
+"igen"
+],
+"a": 1,
+"why": "o- betyder *inte*: inte ärlig."
+},
+{
+"q": "Vilket ord är en avledning?",
+"o": [
+"fotboll",
+"lärare",
+"skolhus"
+],
+"a": 1,
+"why": "*lär-* + suffixet *-are*. De andra är sammansättningar."
+}
+]
+}
+]
+}

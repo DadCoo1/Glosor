@@ -1,0 +1,1541 @@
+{
+"lang": "fra",
+"title": "Fransk grammatik",
+"topics": [
+{
+"id": "fr-articles",
+"icon": "🅰️",
+"title": "Artiklar och genus",
+"intro": "Alla franska substantiv är antingen **maskulina** eller **feminina**. Därför ska du alltid lära dig ordet **med artikel**.",
+"sections": [
+{
+"h": "Artiklarna",
+"table": [
+[
+"",
+"Maskulinum",
+"Femininum",
+"Plural"
+],
+[
+"Bestämd (den/det)",
+"le livre",
+"la maison",
+"les livres, les maisons"
+],
+[
+"Obestämd (en/ett)",
+"un livre",
+"une maison",
+"des livres, des maisons"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "L' före vokal och stumt h",
+"examples": [
+{
+"t": "l'ami",
+"sv": "vännen"
+},
+{
+"t": "l'école",
+"sv": "skolan"
+},
+{
+"t": "l'hôtel",
+"sv": "hotellet"
+}
+],
+"text": "**le** och **la** blir **l'** före vokal och stumt h. Då syns inte genus – lär dig därför *un ami, une école*.",
+"table": []
+},
+{
+"h": "Delningsartikel (lite av, något)",
+"text": "När man pratar om en okänd mängd av något används **du, de la, de l', des**:",
+"examples": [
+{
+"t": "Je mange du pain.",
+"sv": "Jag äter bröd."
+},
+{
+"t": "Elle boit de la limonade.",
+"sv": "Hon dricker läsk."
+},
+{
+"t": "Il y a de l'eau.",
+"sv": "Det finns vatten."
+}
+],
+"table": []
+},
+{
+"h": "Tips om genus",
+"text": "Ofta **feminina**: ord som slutar på **-tion, -sion, -té, -ette, -ure**: *la nation, la télévision, la liberté, la baguette, la voiture*.\nOfta **maskulina**: ord som slutar på **-ment, -age, -eau, -isme**: *le moment, le fromage, le bateau*. (Undantag finns: *la plage, l'eau* är feminina!)",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Ord + artikel = ett paket",
+"text": "”Lär dig aldrig *maison* – lär dig **la maison**. Ordet och artikeln är bästa vänner.”"
+},
+{
+"title": "Le-killen och la-tjejen",
+"text": "Föreställ dig maskulina ord i **blått** och feminina i **rosa** – precis som färgerna i appen."
+}
+],
+"quiz": [
+{
+"q": "Vilken artikel? ___ maison (huset)",
+"o": [
+"le",
+"la",
+"l'"
+],
+"a": 1,
+"why": "maison är feminint: la maison."
+},
+{
+"q": "Vilken artikel? ___ école (skolan)",
+"o": [
+"le",
+"la",
+"l'"
+],
+"a": 2,
+"why": "Vokal i början → l'école."
+},
+{
+"q": "Hur säger man ”en bok”?",
+"o": [
+"une livre",
+"un livre",
+"le livre"
+],
+"a": 1,
+"why": "livre är maskulint: un livre."
+},
+{
+"q": "Välj rätt: ”Je bois ___ lait.” (mjölk, maskulint)",
+"o": [
+"du",
+"de la",
+"des"
+],
+"a": 0,
+"why": "Okänd mängd + maskulint → du lait."
+},
+{
+"q": "Vilket genus har ord på -tion, som ”la nation”?",
+"o": [
+"maskulinum",
+"femininum"
+],
+"a": 1,
+"why": "-tion är nästan alltid feminint."
+}
+]
+},
+{
+"id": "fr-etre-avoir",
+"icon": "🧱",
+"title": "Être och avoir",
+"intro": "**être** (vara) och **avoir** (ha) är de viktigaste verben i franskan. De är oregelbundna och används också som hjälpverb.",
+"sections": [
+{
+"h": "Böjning i presens",
+"table": [
+[
+"",
+"être (vara)",
+"avoir (ha)"
+],
+[
+"je / j'",
+"je suis",
+"j'ai"
+],
+[
+"tu",
+"tu es",
+"tu as"
+],
+[
+"il / elle / on",
+"il est",
+"il a"
+],
+[
+"nous",
+"nous sommes",
+"nous avons"
+],
+[
+"vous",
+"vous êtes",
+"vous avez"
+],
+[
+"ils / elles",
+"ils sont",
+"ils ont"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Exempel",
+"examples": [
+{
+"t": "Je suis suédois.",
+"sv": "Jag är svensk."
+},
+{
+"t": "Nous sommes contents.",
+"sv": "Vi är glada."
+},
+{
+"t": "J'ai treize ans.",
+"sv": "Jag är tretton år."
+},
+{
+"t": "Elle a un chien.",
+"sv": "Hon har en hund."
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Se upp!",
+"text": "Ålder säger man med **avoir**: *J'**ai** 14 ans* (ordagrant: jag har 14 år). Samma med *avoir faim* (vara hungrig), *avoir soif* (vara törstig), *avoir froid* (frysa).",
+"table": [],
+"examples": []
+},
+{
+"h": "Subjektspronomen",
+"text": "**je** jag, **tu** du, **il** han, **elle** hon, **on** man/vi (vardagligt), **nous** vi, **vous** ni / Ni (artigt), **ils** de (maskulint eller blandat), **elles** de (bara feminint).",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Être-ramsan",
+"text": "”**Je suis, tu es, il est** – **nous sommes, vous êtes, ils sont** – så är det!”\nSäg den högt tre gånger – rytmen fastnar."
+},
+{
+"title": "Avoir-ramsan",
+"text": "”**J'ai, tu as, il a** – **nous avons, vous avez, ils ont** – bra!”"
+},
+{
+"title": "Hungrig? Ha!",
+"text": "”På franska **har** man hunger, törst och år: *avoir faim, avoir soif, avoir 13 ans*.”"
+}
+],
+"quiz": [
+{
+"q": "Böj être: ”nous ___”",
+"o": [
+"sommes",
+"êtes",
+"sont",
+"avons"
+],
+"a": 0,
+"why": "nous sommes."
+},
+{
+"q": "Böj avoir: ”ils ___”",
+"o": [
+"sont",
+"ont",
+"avez",
+"as"
+],
+"a": 1,
+"why": "ils ont (ils sont = de är)."
+},
+{
+"q": "Hur säger man ”Jag är 13 år”?",
+"o": [
+"Je suis 13 ans.",
+"J'ai 13 ans."
+],
+"a": 1,
+"why": "Ålder med avoir."
+},
+{
+"q": "Böj être: ”vous ___”",
+"o": [
+"sommes",
+"êtes",
+"est"
+],
+"a": 1,
+"why": "vous êtes."
+},
+{
+"q": "Vad betyder ”elles”?",
+"o": [
+"hon",
+"de (bara tjejer/feminint)",
+"ni"
+],
+"a": 1,
+"why": "elles = de, när alla är feminina."
+}
+]
+},
+{
+"id": "fr-er-verbs",
+"icon": "🗣️",
+"title": "Regelbundna -er-verb",
+"intro": "De flesta franska verb slutar på **-er** i infinitiv och böjs på samma sätt. Ta bort **-er** och sätt på ändelsen.",
+"sections": [
+{
+"h": "parler (prata)",
+"table": [
+[
+"Pronomen",
+"Ändelse",
+"parler"
+],
+[
+"je",
+"-e",
+"je parle"
+],
+[
+"tu",
+"-es",
+"tu parles"
+],
+[
+"il / elle / on",
+"-e",
+"il parle"
+],
+[
+"nous",
+"-ons",
+"nous parlons"
+],
+[
+"vous",
+"-ez",
+"vous parlez"
+],
+[
+"ils / elles",
+"-ent",
+"ils parlent"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Uttal",
+"text": "**-e, -es, -ent** uttalas inte! *je parle, tu parles, ils parlent* låter exakt likadant. Bara **nous -ons** och **vous -ez** hörs.",
+"table": [],
+"examples": []
+},
+{
+"h": "Fler -er-verb",
+"examples": [
+{
+"t": "J'aime le chocolat.",
+"sv": "Jag älskar choklad."
+},
+{
+"t": "Nous habitons à Uppsala.",
+"sv": "Vi bor i Uppsala."
+},
+{
+"t": "Vous jouez au foot ?",
+"sv": "Spelar ni fotboll?"
+},
+{
+"t": "Ils regardent la télé.",
+"sv": "De tittar på tv."
+}
+],
+"text": "",
+"table": []
+}
+],
+"mnemonics": [
+{
+"title": "E – ES – E – ONS – EZ – ENT",
+"text": "”**E, ES, E – ONS, EZ, ENT**” – säg det som en hejaramsa!\nDe tre första och den sista hörs inte – **tyst, tyst, tyst, ONS, EZ, tyst**."
+}
+],
+"quiz": [
+{
+"q": "Böj ”jouer”: nous ___",
+"o": [
+"jouons",
+"jouez",
+"jouent",
+"joue"
+],
+"a": 0,
+"why": "nous → -ons."
+},
+{
+"q": "Böj ”regarder”: ils ___",
+"o": [
+"regardez",
+"regardons",
+"regardent",
+"regarde"
+],
+"a": 2,
+"why": "ils → -ent."
+},
+{
+"q": "Böj ”aimer”: tu ___",
+"o": [
+"aime",
+"aimes",
+"aimez"
+],
+"a": 1,
+"why": "tu → -es."
+},
+{
+"q": "Vilka former låter likadant?",
+"o": [
+"je parle, tu parles, ils parlent",
+"nous parlons, vous parlez"
+],
+"a": 0,
+"why": "-e, -es, -ent är stumma."
+}
+]
+},
+{
+"id": "fr-irregular",
+"icon": "🔀",
+"title": "Viktiga oregelbundna verb",
+"intro": "Några av de vanligaste verben är oregelbundna och måste läras utantill.",
+"sections": [
+{
+"h": "aller, faire, prendre",
+"table": [
+[
+"",
+"aller (gå, åka)",
+"faire (göra)",
+"prendre (ta)"
+],
+[
+"je",
+"vais",
+"fais",
+"prends"
+],
+[
+"tu",
+"vas",
+"fais",
+"prends"
+],
+[
+"il / elle",
+"va",
+"fait",
+"prend"
+],
+[
+"nous",
+"allons",
+"faisons",
+"prenons"
+],
+[
+"vous",
+"allez",
+"faites",
+"prenez"
+],
+[
+"ils / elles",
+"vont",
+"font",
+"prennent"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "vouloir, pouvoir",
+"table": [
+[
+"",
+"vouloir (vilja)",
+"pouvoir (kunna)"
+],
+[
+"je",
+"veux",
+"peux"
+],
+[
+"tu",
+"veux",
+"peux"
+],
+[
+"il / elle",
+"veut",
+"peut"
+],
+[
+"nous",
+"voulons",
+"pouvons"
+],
+[
+"vous",
+"voulez",
+"pouvez"
+],
+[
+"ils / elles",
+"veulent",
+"peuvent"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Exempel",
+"examples": [
+{
+"t": "Je vais à l'école.",
+"sv": "Jag går till skolan."
+},
+{
+"t": "Il fait beau.",
+"sv": "Det är fint väder."
+},
+{
+"t": "Je voudrais un café, s'il vous plaît.",
+"sv": "Jag skulle vilja ha en kaffe, tack."
+},
+{
+"t": "Tu peux m'aider ?",
+"sv": "Kan du hjälpa mig?"
+}
+],
+"text": "",
+"table": []
+}
+],
+"mnemonics": [
+{
+"title": "Fyra verb med -ont",
+"text": "”**ils sont, ils ont, ils vont, ils font**” – de fyra viktigaste verben slutar på **-ont** i ils-form. Sjung: *sont, ont, vont, font!*"
+}
+],
+"quiz": [
+{
+"q": "Böj ”aller”: je ___",
+"o": [
+"alle",
+"vais",
+"va",
+"allons"
+],
+"a": 1,
+"why": "je vais."
+},
+{
+"q": "Böj ”faire”: vous ___",
+"o": [
+"faisez",
+"faites",
+"font"
+],
+"a": 1,
+"why": "vous faites (oregelbundet!)."
+},
+{
+"q": "Böj ”aller”: ils ___",
+"o": [
+"allent",
+"vont",
+"vais"
+],
+"a": 1,
+"why": "ils vont."
+},
+{
+"q": "Böj ”pouvoir”: je ___",
+"o": [
+"peux",
+"pouve",
+"peut"
+],
+"a": 0,
+"why": "je peux."
+}
+]
+},
+{
+"id": "fr-negation",
+"icon": "🚫",
+"title": "Nekande: ne … pas",
+"intro": "På franska omger man verbet med **ne** och **pas** – som en smörgås där verbet är pålägget.",
+"sections": [
+{
+"h": "Så gör du",
+"examples": [
+{
+"t": "Je ne parle pas allemand.",
+"sv": "Jag pratar inte tyska."
+},
+{
+"t": "Il n'aime pas le poisson.",
+"sv": "Han gillar inte fisk."
+},
+{
+"t": "Nous ne sommes pas fatigués.",
+"sv": "Vi är inte trötta."
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Fler nekande ord",
+"table": [
+[
+"Franska",
+"Svenska",
+"Exempel"
+],
+[
+"ne … pas",
+"inte",
+"Je ne sais pas."
+],
+[
+"ne … jamais",
+"aldrig",
+"Je ne mange jamais de viande."
+],
+[
+"ne … rien",
+"ingenting",
+"Il ne dit rien."
+],
+[
+"ne … plus",
+"inte längre",
+"Elle n'habite plus ici."
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Se upp!",
+"text": "• **ne** blir **n'** före vokal: *Je **n'**ai pas…*\n• Efter nekande blir **un, une, des, du, de la → de**: *J'ai un chat → Je n'ai pas **de** chat.*",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Smörgåsen",
+"text": "”**NE** är brödet, verbet är osten, **PAS** är brödet – en ne-pas-macka!”\n*Je **ne** mange **pas**.*"
+}
+],
+"quiz": [
+{
+"q": "Gör nekande: ”Je joue.”",
+"o": [
+"Je ne joue pas.",
+"Je joue ne pas.",
+"Je pas joue."
+],
+"a": 0,
+"why": "ne före verbet, pas efter."
+},
+{
+"q": "Gör nekande: ”Elle aime le sport.”",
+"o": [
+"Elle ne aime pas le sport.",
+"Elle n'aime pas le sport."
+],
+"a": 1,
+"why": "ne → n' före vokal."
+},
+{
+"q": "Vad betyder ”Je ne mange jamais de viande”?",
+"o": [
+"Jag äter inte kött nu.",
+"Jag äter aldrig kött."
+],
+"a": 1,
+"why": "ne … jamais = aldrig."
+},
+{
+"q": "Gör nekande: ”J'ai un frère.”",
+"o": [
+"Je n'ai pas un frère.",
+"Je n'ai pas de frère."
+],
+"a": 1,
+"why": "un → de efter nekande."
+}
+]
+},
+{
+"id": "fr-adjectives",
+"icon": "🎨",
+"title": "Adjektiv: böjning och placering",
+"intro": "Franska adjektiv **böjs** efter substantivet (genus och antal) och står oftast **efter** substantivet.",
+"sections": [
+{
+"h": "Böjning",
+"table": [
+[
+"",
+"Singular",
+"Plural"
+],
+[
+"Maskulinum",
+"un chat noir",
+"des chats noirs"
+],
+[
+"Femininum (+e)",
+"une voiture noire",
+"des voitures noires"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Specialfall",
+"text": "• Slutar på **-e** redan: ingen ändring: *rouge – rouge*\n• **-eux → -euse**: *heureux – heureuse*\n• **-if → -ive**: *sportif – sportive*\n• **beau → belle, nouveau → nouvelle, vieux → vieille, blanc → blanche**",
+"table": [],
+"examples": []
+},
+{
+"h": "Placering",
+"text": "De flesta adjektiv står **efter**: *un livre intéressant, une robe rouge*.\nKorta, vanliga adjektiv står **före** (BAGS-regeln): *un **petit** chien, une **belle** fille, un **bon** film, un **jeune** homme*.",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "BAGS-regeln",
+"text": "Adjektiv som står **före** substantivet handlar om:\n**B**eauty – beau, joli\n**A**ge – jeune, vieux, nouveau\n**G**ood/bad – bon, mauvais\n**S**ize – grand, petit\n*une **jolie** maison, un **grand** garçon*"
+},
+{
+"title": "Hon får ett e",
+"text": "”Är ordet feminint – ge adjektivet ett **e** som present!” *noir → noir**e***"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”une maison ___” (vit)",
+"o": [
+"blanc",
+"blanche",
+"blancs"
+],
+"a": 1,
+"why": "Femininum av blanc är blanche."
+},
+{
+"q": "Vilken placering är rätt?",
+"o": [
+"un rouge pull",
+"un pull rouge"
+],
+"a": 1,
+"why": "Färger står efter substantivet."
+},
+{
+"q": "Vilken placering är rätt?",
+"o": [
+"un petit chien",
+"un chien petit"
+],
+"a": 0,
+"why": "BAGS: storlek (petit) står före."
+},
+{
+"q": "Femininum av ”heureux”?",
+"o": [
+"heureuxe",
+"heureuse",
+"heureusse"
+],
+"a": 1,
+"why": "-eux → -euse."
+}
+]
+},
+{
+"id": "fr-questions",
+"icon": "❓",
+"title": "Frågor",
+"intro": "Det finns tre sätt att ställa frågor på franska – från vardagligt till formellt.",
+"sections": [
+{
+"h": "Tre sätt",
+"table": [
+[
+"Sätt",
+"Exempel",
+"Stil"
+],
+[
+"Höj rösten",
+"Tu aimes le foot ?",
+"vardagligt"
+],
+[
+"est-ce que",
+"Est-ce que tu aimes le foot ?",
+"neutralt, säkrast"
+],
+[
+"Omvänd ordföljd",
+"Aimes-tu le foot ?",
+"formellt"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Frågeord",
+"table": [
+[
+"Franska",
+"Svenska"
+],
+[
+"qui",
+"vem"
+],
+[
+"que / qu'est-ce que",
+"vad"
+],
+[
+"où",
+"var, vart"
+],
+[
+"quand",
+"när"
+],
+[
+"comment",
+"hur"
+],
+[
+"pourquoi",
+"varför"
+],
+[
+"combien",
+"hur mycket/många"
+],
+[
+"quel / quelle",
+"vilken"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Exempel",
+"examples": [
+{
+"t": "Où est-ce que tu habites ?",
+"sv": "Var bor du?"
+},
+{
+"t": "Comment tu t'appelles ?",
+"sv": "Vad heter du?"
+},
+{
+"t": "Pourquoi est-ce que tu ris ?",
+"sv": "Varför skrattar du?"
+},
+{
+"t": "Qu'est-ce que tu fais ?",
+"sv": "Vad gör du?"
+}
+],
+"text": "",
+"table": []
+}
+],
+"mnemonics": [
+{
+"title": "Est-ce que = frågelappen",
+"text": "”**Est-ce que** är en lapp du klistrar framför en vanlig mening – så blir den en fråga!” *Tu viens. → **Est-ce que** tu viens ?*"
+}
+],
+"quiz": [
+{
+"q": "Vad betyder ”où”?",
+"o": [
+"eller",
+"var",
+"vem"
+],
+"a": 1,
+"why": "où = var (ou utan accent = eller)."
+},
+{
+"q": "Gör till fråga med est-ce que: ”Tu as un chat.”",
+"o": [
+"Est-ce que tu as un chat ?",
+"Tu est-ce que as un chat ?"
+],
+"a": 0,
+"why": "Est-ce que placeras först."
+},
+{
+"q": "Vad betyder ”pourquoi”?",
+"o": [
+"för att",
+"varför",
+"hur"
+],
+"a": 1,
+"why": "pourquoi = varför."
+},
+{
+"q": "Vad betyder ”combien”?",
+"o": [
+"hur mycket/många",
+"tillsammans",
+"när"
+],
+"a": 0,
+"why": "combien = hur mycket/många."
+}
+]
+},
+{
+"id": "fr-past",
+"icon": "⏪",
+"title": "Passé composé (perfekt)",
+"intro": "**Passé composé** berättar vad som hände. Det bildas med **avoir** eller **être** + **particip**.",
+"sections": [
+{
+"h": "Particip",
+"table": [
+[
+"Verbtyp",
+"Particip",
+"Exempel"
+],
+[
+"-er",
+"-é",
+"parler → parlé"
+],
+[
+"-ir",
+"-i",
+"finir → fini"
+],
+[
+"-re",
+"-u",
+"vendre → vendu"
+],
+[
+"oregelbundna",
+"",
+"faire → fait, prendre → pris, avoir → eu, être → été, voir → vu"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Med avoir (de flesta verb)",
+"examples": [
+{
+"t": "J'ai mangé une pizza.",
+"sv": "Jag åt en pizza."
+},
+{
+"t": "Nous avons regardé un film.",
+"sv": "Vi såg en film."
+},
+{
+"t": "Elle a fait ses devoirs.",
+"sv": "Hon gjorde sina läxor."
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Med être (rörelseverb m.fl.)",
+"text": "Ett 15-tal verb, mest rörelse, använder **être**. Då böjs participet som ett adjektiv: **+e** för femininum, **+s** för plural.",
+"examples": [
+{
+"t": "Je suis allé au cinéma.",
+"sv": "Jag gick på bio."
+},
+{
+"t": "Elle est allée à Paris.",
+"sv": "Hon åkte till Paris."
+},
+{
+"t": "Ils sont arrivés hier.",
+"sv": "De kom i går."
+}
+],
+"table": []
+}
+],
+"mnemonics": [
+{
+"title": "DR & MRS VANDERTRAMP",
+"text": "Verben som tar **être**:\n**D**evenir **R**evenir & **M**onter **R**ester **S**ortir **V**enir **A**ller **N**aître **D**escendre **E**ntrer **R**entrer **T**omber **R**etourner **A**rriver **M**ourir **P**artir\n– plus alla reflexiva verb (*se lever*)."
+},
+{
+"title": "Huset",
+"text": "Tänk dig ett **hus**: man **arrive**, **entre**, **monte** för trappan, **reste**, **descend**, **sort**, **part** … Allt som händer i och runt huset tar **être**."
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”Hier, j'___ joué au tennis.”",
+"o": [
+"ai",
+"suis"
+],
+"a": 0,
+"why": "jouer tar avoir: j'ai joué."
+},
+{
+"q": "Välj rätt: ”Elle ___ partie à 8 heures.”",
+"o": [
+"a",
+"est"
+],
+"a": 1,
+"why": "partir är ett être-verb."
+},
+{
+"q": "Particip av ”finir”?",
+"o": [
+"finé",
+"fini",
+"finu"
+],
+"a": 1,
+"why": "-ir → -i."
+},
+{
+"q": "Välj rätt: ”Marie est ___.” (gå, åka)",
+"o": [
+"allé",
+"allée",
+"allés"
+],
+"a": 1,
+"why": "Med être böjs participet: feminint → allée."
+},
+{
+"q": "Particip av ”faire”?",
+"o": [
+"faisé",
+"fait",
+"fu"
+],
+"a": 1,
+"why": "faire → fait (oregelbundet)."
+}
+]
+},
+{
+"id": "fr-future",
+"icon": "🔮",
+"title": "Nära framtid: aller + infinitiv",
+"intro": "Det enklaste sättet att prata om framtiden: **aller** i presens + verb i **infinitiv** (*futur proche*).",
+"sections": [
+{
+"h": "Exempel",
+"examples": [
+{
+"t": "Je vais manger.",
+"sv": "Jag ska äta."
+},
+{
+"t": "Nous allons voyager en France.",
+"sv": "Vi ska resa till Frankrike."
+},
+{
+"t": "Ils vont jouer au foot ce soir.",
+"sv": "De ska spela fotboll i kväll."
+},
+{
+"t": "Il va pleuvoir.",
+"sv": "Det kommer att regna."
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Nekande",
+"text": "ne … pas runt **aller**: *Je **ne** vais **pas** venir.* (Jag kommer inte att komma.)",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Som engelskans going to",
+"text": "”*Je vais manger* = *I'm going to eat*. Samma tanke: **gå** till att göra något!”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”Demain, je ___ visiter Paris.”",
+"o": [
+"vais",
+"va",
+"allons"
+],
+"a": 0,
+"why": "je vais + infinitiv."
+},
+{
+"q": "Vad betyder ”Ils vont danser”?",
+"o": [
+"De dansade.",
+"De ska dansa.",
+"De dansar."
+],
+"a": 1,
+"why": "aller + infinitiv = nära framtid."
+},
+{
+"q": "Gör nekande: ”Tu vas venir.”",
+"o": [
+"Tu ne vas pas venir.",
+"Tu vas ne pas venir."
+],
+"a": 0,
+"why": "ne … pas runt det böjda verbet (vas)."
+}
+]
+},
+{
+"id": "fr-possessive",
+"icon": "🎒",
+"title": "Possessiva pronomen: mon, ma, mes",
+"intro": "På franska rättar sig ”min/din/hans” efter **saken man äger** – inte efter ägaren.",
+"sections": [
+{
+"h": "Tabellen",
+"table": [
+[
+"",
+"Maskulinum",
+"Femininum",
+"Plural"
+],
+[
+"min",
+"mon",
+"ma",
+"mes"
+],
+[
+"din",
+"ton",
+"ta",
+"tes"
+],
+[
+"hans/hennes",
+"son",
+"sa",
+"ses"
+],
+[
+"vår",
+"notre",
+"notre",
+"nos"
+],
+[
+"er",
+"votre",
+"votre",
+"vos"
+],
+[
+"deras",
+"leur",
+"leur",
+"leurs"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Exempel",
+"examples": [
+{
+"t": "mon frère, ma sœur, mes parents",
+"sv": "min bror, min syster, mina föräldrar"
+},
+{
+"t": "Il aime sa mère.",
+"sv": "Han älskar sin mamma."
+},
+{
+"t": "mon amie Sophie",
+"sv": "min väninna Sophie"
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Se upp!",
+"text": "• **sa mère** kan betyda både *hans* och *hennes* mamma – mère är feminint.\n• Före vokal används **mon/ton/son** även för feminina ord: ***mon** amie, **ton** école* (det låter bättre).",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Saken bestämmer",
+"text": "”Det är **saken** som bestämmer, inte ägaren: en kille säger **ma** maison, en tjej säger **mon** vélo.”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”___ chat” (min katt, maskulint)",
+"o": [
+"mon",
+"ma",
+"mes"
+],
+"a": 0,
+"why": "chat är maskulint: mon chat."
+},
+{
+"q": "Välj rätt: ”___ école” (min skola)",
+"o": [
+"ma",
+"mon"
+],
+"a": 1,
+"why": "Före vokal: mon école."
+},
+{
+"q": "Hur säger man ”hans syster”?",
+"o": [
+"son sœur",
+"sa sœur"
+],
+"a": 1,
+"why": "sœur är feminint → sa (ägaren spelar ingen roll)."
+},
+{
+"q": "Välj rätt: ”___ livres” (våra böcker)",
+"o": [
+"notre",
+"nos",
+"nous"
+],
+"a": 1,
+"why": "Plural → nos."
+}
+]
+},
+{
+"id": "fr-numbers",
+"icon": "🔢",
+"title": "Tal och klockan",
+"intro": "Franska tal är logiska upp till 69 – sedan börjar räknandet med tjugotal.",
+"sections": [
+{
+"h": "Tal att lära",
+"table": [
+[
+"Tal",
+"Franska",
+"Ordagrant"
+],
+[
+"20",
+"vingt",
+""
+],
+[
+"30",
+"trente",
+""
+],
+[
+"40",
+"quarante",
+""
+],
+[
+"50",
+"cinquante",
+""
+],
+[
+"60",
+"soixante",
+""
+],
+[
+"70",
+"soixante-dix",
+"sextio-tio"
+],
+[
+"71",
+"soixante et onze",
+"sextio och elva"
+],
+[
+"80",
+"quatre-vingts",
+"fyra-tjugo"
+],
+[
+"90",
+"quatre-vingt-dix",
+"fyra-tjugo-tio"
+],
+[
+"99",
+"quatre-vingt-dix-neuf",
+"fyra-tjugo-nitton"
+],
+[
+"100",
+"cent",
+""
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Klockan",
+"examples": [
+{
+"t": "Il est trois heures.",
+"sv": "Klockan är tre."
+},
+{
+"t": "Il est huit heures et demie.",
+"sv": "Klockan är halv nio."
+},
+{
+"t": "Il est dix heures et quart.",
+"sv": "Klockan är kvart över tio."
+},
+{
+"t": "Il est midi moins le quart.",
+"sv": "Klockan är kvart i tolv."
+}
+],
+"text": "",
+"table": []
+}
+],
+"mnemonics": [
+{
+"title": "Fyra tjugor",
+"text": "”80 = **quatre-vingts** = fyra **tjugor** – fransmännen räknar som om de hade tjugo fingrar och tår!”\n90 = fyra tjugor + tio."
+},
+{
+"title": "Et demie = halv EFTER",
+"text": "”*huit heures et demie* = åtta **och en halv** = halv **nio** på svenska!”"
+}
+],
+"quiz": [
+{
+"q": "Hur säger man 75?",
+"o": [
+"septante-cinq",
+"soixante-quinze",
+"soixante-cinq"
+],
+"a": 1,
+"why": "60 + 15 = soixante-quinze."
+},
+{
+"q": "Vad är ”quatre-vingts”?",
+"o": [
+"24",
+"80",
+"40"
+],
+"a": 1,
+"why": "4 × 20 = 80."
+},
+{
+"q": "Vad betyder ”Il est huit heures et demie”?",
+"o": [
+"Halv åtta",
+"Halv nio"
+],
+"a": 1,
+"why": "8 och en halv = halv nio."
+}
+]
+},
+{
+"id": "fr-a-de",
+"icon": "➡️",
+"title": "à och de med artikel: au, aux, du, des",
+"intro": "När prepositionerna **à** (till, i, på) och **de** (från, av) möter **le** eller **les** smälter de ihop.",
+"sections": [
+{
+"h": "Sammandragningar",
+"table": [
+[
+"",
+"+ le",
+"+ la",
+"+ l'",
+"+ les"
+],
+[
+"à",
+"au",
+"à la",
+"à l'",
+"aux"
+],
+[
+"de",
+"du",
+"de la",
+"de l'",
+"des"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Exempel",
+"examples": [
+{
+"t": "Je vais au cinéma.",
+"sv": "Jag går på bio."
+},
+{
+"t": "Elle va à la plage.",
+"sv": "Hon går till stranden."
+},
+{
+"t": "Nous parlons aux enfants.",
+"sv": "Vi pratar med barnen."
+},
+{
+"t": "Il revient du marché.",
+"sv": "Han kommer tillbaka från marknaden."
+},
+{
+"t": "Je joue au foot et du piano.",
+"sv": "Jag spelar fotboll och piano."
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Spela",
+"text": "**jouer à** + sport/spel: *jouer **au** foot, **aux** cartes*\n**jouer de** + instrument: *jouer **du** piano, **de la** guitare*",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Le och les krockar",
+"text": "”**La** och **l'** klarar sig själva – men **le** och **les** krockar och smälter ihop: à+le = **au**, à+les = **aux**, de+le = **du**, de+les = **des**.”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”Je vais ___ cinéma.”",
+"o": [
+"à le",
+"au",
+"à la"
+],
+"a": 1,
+"why": "à + le = au."
+},
+{
+"q": "Välj rätt: ”Elle joue ___ guitare.”",
+"o": [
+"à la",
+"de la",
+"du"
+],
+"a": 1,
+"why": "Instrument → jouer de; guitare feminint → de la."
+},
+{
+"q": "Välj rätt: ”Il joue ___ tennis.”",
+"o": [
+"au",
+"du",
+"à le"
+],
+"a": 0,
+"why": "Sport → jouer à + le = au."
+},
+{
+"q": "Välj rätt: ”Nous allons ___ États-Unis.”",
+"o": [
+"à les",
+"aux",
+"des"
+],
+"a": 1,
+"why": "à + les = aux."
+}
+]
+}
+]
+}

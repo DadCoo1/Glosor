@@ -78,6 +78,7 @@ fun HomeScreen(
     onManual: () -> Unit,
     onSettings: () -> Unit,
     onLookup: () -> Unit,
+    onGrammar: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
     val repo = remember { Repository.get(ctx) }
@@ -152,6 +153,24 @@ fun HomeScreen(
                 ) {
                     Icon(Icons.Filled.Search, null, tint = Palette.Ocean)
                     Text("  Slå upp ett ord – svenska, engelska, franska", color = Palette.Pencil)
+                }
+            }
+            item {
+                // Grammatik: tre fördjupningsdelar
+                val due = remember(data.grammarScores) {
+                    data.grammarScores.count { se.dadcoo.glosor.data.Grammar.needsReview(it.value) }
+                }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Foam).padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("📚  Grammatik", fontWeight = FontWeight.SemiBold, color = Palette.Deep, modifier = Modifier.weight(1f))
+                        if (due > 0) Text("$due att repetera", fontSize = 13.sp, color = Palette.Osaker)
+                    }
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        se.dadcoo.glosor.data.Grammar.LANGS.forEach { (code, name) ->
+                            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(Palette.Paper).clickable { onGrammar(code) }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)) { Text(name, color = Palette.Ocean) }
+                        }
+                    }
                 }
             }
             if (decks.isEmpty()) {

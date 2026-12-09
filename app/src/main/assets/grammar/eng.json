@@ -1,0 +1,1235 @@
+{
+"lang": "eng",
+"title": "Engelsk grammatik",
+"topics": [
+{
+"id": "en-present",
+"icon": "⏱️",
+"title": "Present simple och present continuous",
+"intro": "Engelskan har två presens. **Present simple** används för vanor och sådant som alltid gäller. **Present continuous** (*am/is/are + -ing*) används för det som pågår just nu.",
+"sections": [
+{
+"h": "Present simple – vanor och fakta",
+"text": "Grundformen av verbet. **He, she, it** får **-s**.",
+"examples": [
+{
+"t": "I play football every Saturday.",
+"sv": "Jag spelar fotboll varje lördag."
+},
+{
+"t": "She lives in Stockholm.",
+"sv": "Hon bor i Stockholm."
+},
+{
+"t": "Water boils at 100 degrees.",
+"sv": "Vatten kokar vid 100 grader."
+}
+],
+"table": []
+},
+{
+"h": "Present continuous – pågår nu",
+"text": "**am / is / are + verb-ing**.",
+"examples": [
+{
+"t": "I am reading a book right now.",
+"sv": "Jag läser en bok just nu."
+},
+{
+"t": "They are playing outside.",
+"sv": "De leker ute."
+},
+{
+"t": "Look! It is snowing.",
+"sv": "Titta! Det snöar."
+}
+],
+"table": []
+},
+{
+"h": "Signalord",
+"table": [
+[
+"Present simple",
+"Present continuous"
+],
+[
+"always, usually, often, sometimes, never",
+"now, right now, at the moment"
+],
+[
+"every day, on Mondays",
+"Look! Listen!"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Stavning med -s och -ing",
+"text": "• -s, -sh, -ch, -x, -o får **-es**: *watches, goes*\n• konsonant + y → **-ies**: *study → studies*\n• stum e försvinner före -ing: *make → making*\n• kort betonad vokal: dubbel konsonant: *run → running, swim → swimming*",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "He, she, it – ett s ska med i det!",
+"text": "”**He, she, it – ett s ska med i det!**”\n*He play**s**, she run**s**, it work**s**.*"
+},
+{
+"title": "Am, is, are – då -ing där!",
+"text": "”Står det **am, is, are** framför – då ska verbet ha **-ing** på sig!”\n*I **am** play**ing**. She **is** read**ing**. They **are** sleep**ing**.*"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”She ___ to school every day.”",
+"o": [
+"go",
+"goes",
+"going",
+"is go"
+],
+"a": 1,
+"why": "Vana (every day) + she → goes."
+},
+{
+"q": "Välj rätt: ”Be quiet! The baby ___.”",
+"o": [
+"sleeps",
+"is sleeping",
+"sleep",
+"sleeping"
+],
+"a": 1,
+"why": "Pågår just nu → present continuous."
+},
+{
+"q": "Hur stavas ”study” med -s?",
+"o": [
+"studys",
+"studies",
+"studyes"
+],
+"a": 1,
+"why": "Konsonant + y → -ies."
+},
+{
+"q": "Välj rätt: ”I ___ tea in the morning.”",
+"o": [
+"usually drink",
+"am usually drinking",
+"usually drinks"
+],
+"a": 0,
+"why": "Vana + I → usually drink."
+},
+{
+"q": "Hur stavas ”swim” med -ing?",
+"o": [
+"swiming",
+"swimming",
+"swimeing"
+],
+"a": 1,
+"why": "Kort betonad vokal → dubbel konsonant."
+}
+]
+},
+{
+"id": "en-past",
+"icon": "⏪",
+"title": "Past simple och present perfect",
+"intro": "**Past simple** (*played, went*) används om något som hände vid en **bestämd tid** och är avslutat. **Present perfect** (*have/has + participle*) används när tiden **inte** sägs, eller när det fortfarande gäller nu.",
+"sections": [
+{
+"h": "Past simple",
+"examples": [
+{
+"t": "I visited London last summer.",
+"sv": "Jag besökte London i somras."
+},
+{
+"t": "We watched a film yesterday.",
+"sv": "Vi såg en film i går."
+},
+{
+"t": "She went home two hours ago.",
+"sv": "Hon gick hem för två timmar sedan."
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Present perfect",
+"text": "**have / has + perfekt particip** (3:e formen).",
+"examples": [
+{
+"t": "I have never been to Paris.",
+"sv": "Jag har aldrig varit i Paris."
+},
+{
+"t": "She has already finished her homework.",
+"sv": "Hon har redan gjort klart läxan."
+},
+{
+"t": "We have lived here since 2020.",
+"sv": "Vi har bott här sedan 2020."
+}
+],
+"table": []
+},
+{
+"h": "Signalord",
+"table": [
+[
+"Past simple",
+"Present perfect"
+],
+[
+"yesterday, last week, in 2019",
+"ever, never, already, yet, just"
+],
+[
+"... ago, when I was young",
+"since, for, so far"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Since eller for?",
+"text": "**since** + tidpunkt: *since Monday, since 2020*\n**for** + tidslängd: *for three years, for two hours*",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "När? Då past!",
+"text": "”Står det **när** – ta past, säger inget när – ta perfekt.”\n*yesterday, ago, last…* → past simple."
+},
+{
+"title": "Since–start, For–längd",
+"text": "”**S**ince = **S**tartpunkt. **F**or = **F**örlopp (hur länge).”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”I ___ him yesterday.”",
+"o": [
+"have seen",
+"saw",
+"seen",
+"see"
+],
+"a": 1,
+"why": "Bestämd tid (yesterday) → past simple."
+},
+{
+"q": "Välj rätt: ”Have you ever ___ sushi?”",
+"o": [
+"ate",
+"eaten",
+"eat",
+"eating"
+],
+"a": 1,
+"why": "Present perfect = have + perfekt particip: eaten."
+},
+{
+"q": "Välj rätt: ”We have lived here ___ ten years.”",
+"o": [
+"since",
+"for",
+"ago"
+],
+"a": 1,
+"why": "Tidslängd → for."
+},
+{
+"q": "Välj rätt: ”She ___ in Spain in 2018.”",
+"o": [
+"has been",
+"was",
+"is"
+],
+"a": 1,
+"why": "Bestämd tid (in 2018) → past simple."
+}
+]
+},
+{
+"id": "en-irregular",
+"icon": "🔀",
+"title": "Oregelbundna verb",
+"intro": "Regelbundna verb får **-ed** i past: *play – played – played*. Oregelbundna verb måste läras in i tre former: **infinitiv – past simple – perfekt particip**.",
+"sections": [
+{
+"h": "De viktigaste",
+"table": [
+[
+"Infinitiv",
+"Past",
+"Particip",
+"Svenska"
+],
+[
+"be",
+"was/were",
+"been",
+"vara"
+],
+[
+"have",
+"had",
+"had",
+"ha"
+],
+[
+"do",
+"did",
+"done",
+"göra"
+],
+[
+"go",
+"went",
+"gone",
+"gå, åka"
+],
+[
+"come",
+"came",
+"come",
+"komma"
+],
+[
+"see",
+"saw",
+"seen",
+"se"
+],
+[
+"eat",
+"ate",
+"eaten",
+"äta"
+],
+[
+"drink",
+"drank",
+"drunk",
+"dricka"
+],
+[
+"take",
+"took",
+"taken",
+"ta"
+],
+[
+"give",
+"gave",
+"given",
+"ge"
+],
+[
+"write",
+"wrote",
+"written",
+"skriva"
+],
+[
+"know",
+"knew",
+"known",
+"veta, känna"
+],
+[
+"buy",
+"bought",
+"bought",
+"köpa"
+],
+[
+"bring",
+"brought",
+"brought",
+"ta med"
+],
+[
+"think",
+"thought",
+"thought",
+"tänka, tro"
+],
+[
+"teach",
+"taught",
+"taught",
+"undervisa"
+],
+[
+"catch",
+"caught",
+"caught",
+"fånga"
+],
+[
+"get",
+"got",
+"got",
+"få"
+],
+[
+"make",
+"made",
+"made",
+"göra, tillverka"
+],
+[
+"say",
+"said",
+"said",
+"säga"
+],
+[
+"tell",
+"told",
+"told",
+"berätta"
+],
+[
+"find",
+"found",
+"found",
+"hitta"
+],
+[
+"swim",
+"swam",
+"swum",
+"simma"
+],
+[
+"begin",
+"began",
+"begun",
+"börja"
+],
+[
+"sing",
+"sang",
+"sung",
+"sjunga"
+],
+[
+"put",
+"put",
+"put",
+"lägga, ställa"
+],
+[
+"cut",
+"cut",
+"cut",
+"skära"
+],
+[
+"let",
+"let",
+"let",
+"låta"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Grupper som hör ihop",
+"text": "Lär dig verben i grupper som låter lika:\n• **-ought / -aught**: buy–bought, bring–brought, think–thought, catch–caught, teach–taught\n• **i – a – u**: swim–swam–swum, sing–sang–sung, drink–drank–drunk, begin–began–begun\n• **samma i alla tre**: put, cut, let, hit, cost",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "i – a – u-sången",
+"text": "”**Sing, sang, sung** – ring, rang, rung – drink, drank, drunk – swim, swam, swum!”\nSjung den till valfri melodi – vokalerna går **i → a → u**."
+},
+{
+"title": "Ought-gänget",
+"text": "”I **bought** and **brought** what I **thought** I **caught** – and that's what my teacher **taught**.”"
+}
+],
+"quiz": [
+{
+"q": "Past simple av ”go”?",
+"o": [
+"goed",
+"went",
+"gone",
+"going"
+],
+"a": 1,
+"why": "go – went – gone."
+},
+{
+"q": "Perfekt particip av ”write”?",
+"o": [
+"wrote",
+"writed",
+"written",
+"writen"
+],
+"a": 2,
+"why": "write – wrote – written."
+},
+{
+"q": "Past simple av ”buy”?",
+"o": [
+"buyed",
+"bought",
+"brought",
+"buy"
+],
+"a": 1,
+"why": "buy – bought (brought kommer från bring)."
+},
+{
+"q": "Välj rätt: ”I have ___ three glasses of water.”",
+"o": [
+"drank",
+"drunk",
+"drinked"
+],
+"a": 1,
+"why": "have + particip: drunk."
+},
+{
+"q": "Past simple av ”put”?",
+"o": [
+"putted",
+"put",
+"pat"
+],
+"a": 1,
+"why": "put – put – put."
+}
+]
+},
+{
+"id": "en-questions",
+"icon": "❓",
+"title": "Frågor och nekande med do/does/did",
+"intro": "På svenska vänder vi bara på ordföljden (*Spelar du?*). På engelska behövs oftast hjälpverbet **do / does / did** – så kallad **do-omskrivning**.",
+"sections": [
+{
+"h": "Frågor",
+"examples": [
+{
+"t": "Do you like pizza?",
+"sv": "Gillar du pizza?"
+},
+{
+"t": "Does she play the piano?",
+"sv": "Spelar hon piano?"
+},
+{
+"t": "Did they win the match?",
+"sv": "Vann de matchen?"
+},
+{
+"t": "Where do you live?",
+"sv": "Var bor du?"
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Nekande",
+"examples": [
+{
+"t": "I don't like rain.",
+"sv": "Jag gillar inte regn."
+},
+{
+"t": "He doesn't eat meat.",
+"sv": "Han äter inte kött."
+},
+{
+"t": "We didn't go to school yesterday.",
+"sv": "Vi gick inte till skolan i går."
+}
+],
+"text": "",
+"table": []
+},
+{
+"h": "Viktigt",
+"text": "• Efter **does/doesn't** och **did/didn't** står huvudverbet i **grundform**: *Does she **play**?* (inte *plays*), *I didn't **go*** (inte *went*).\n• Verben **be** och **can/will/must** behöver ingen do: *Are you ready? I can't swim.*",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Bara en får böjas",
+"text": "”S:et eller -ed:et flyttar till hjälpverbet: *She play**s*** → *She doe**s**n't play*. *He went* → *He di**d**n't go*.”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”___ he speak French?”",
+"o": [
+"Do",
+"Does",
+"Is",
+"Did he speaks"
+],
+"a": 1,
+"why": "He → does."
+},
+{
+"q": "Välj rätt: ”I didn't ___ the film.”",
+"o": [
+"saw",
+"see",
+"seen",
+"seeing"
+],
+"a": 1,
+"why": "Efter didn't kommer grundform: see."
+},
+{
+"q": "Välj rätt: ”She ___ like spiders.”",
+"o": [
+"don't",
+"doesn't",
+"isn't",
+"not"
+],
+"a": 1,
+"why": "She → doesn't."
+},
+{
+"q": "Vilken mening är rätt?",
+"o": [
+"Are you hungry?",
+"Do you are hungry?",
+"Do you hungry?"
+],
+"a": 0,
+"why": "Be behöver ingen do-omskrivning."
+}
+]
+},
+{
+"id": "en-future",
+"icon": "🔮",
+"title": "Framtid: will och going to",
+"intro": "Det finns flera sätt att prata om framtiden. De två vanligaste är **will** och **going to**.",
+"sections": [
+{
+"h": "will",
+"text": "Spontana beslut, löften och gissningar.",
+"examples": [
+{
+"t": "I'm cold. I'll close the window.",
+"sv": "Jag fryser. Jag stänger fönstret."
+},
+{
+"t": "I will help you, I promise.",
+"sv": "Jag ska hjälpa dig, jag lovar."
+},
+{
+"t": "I think it will rain tomorrow.",
+"sv": "Jag tror att det kommer att regna i morgon."
+}
+],
+"table": []
+},
+{
+"h": "going to",
+"text": "Planer man redan har bestämt, och sådant man ser kommer att hända.",
+"examples": [
+{
+"t": "We are going to visit Grandma on Sunday.",
+"sv": "Vi ska hälsa på mormor på söndag."
+},
+{
+"t": "Look at the clouds! It's going to rain.",
+"sv": "Titta på molnen! Det kommer att regna."
+}
+],
+"table": []
+}
+],
+"mnemonics": [
+{
+"title": "Plan eller plötsligt?",
+"text": "”**Going to** = planen är gjord. **Will** = bestämt på stört.”"
+}
+],
+"quiz": [
+{
+"q": "Välj bäst: ”The phone is ringing!” – ”I ___ get it.”",
+"o": [
+"will",
+"am going to"
+],
+"a": 0,
+"why": "Spontant beslut → will."
+},
+{
+"q": "Välj bäst: ”We ___ fly to Rome next week. We have the tickets.”",
+"o": [
+"will",
+"are going to"
+],
+"a": 1,
+"why": "Bestämd plan → going to."
+},
+{
+"q": "Vad betyder ”I'll”?",
+"o": [
+"I all",
+"I will",
+"I fill"
+],
+"a": 1,
+"why": "I'll = I will."
+}
+]
+},
+{
+"id": "en-adjectives",
+"icon": "📏",
+"title": "Jämförelse av adjektiv",
+"intro": "Korta adjektiv får **-er / -est**. Långa adjektiv får **more / most**. Några är oregelbundna.",
+"sections": [
+{
+"h": "Reglerna",
+"table": [
+[
+"Typ",
+"Komparativ",
+"Superlativ"
+],
+[
+"kort (1 stavelse): tall",
+"taller",
+"the tallest"
+],
+[
+"slutar på -y: happy",
+"happier",
+"the happiest"
+],
+[
+"långt (2+ stavelser): interesting",
+"more interesting",
+"the most interesting"
+],
+[
+"kort vokal + konsonant: big",
+"bigger",
+"the biggest"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Oregelbundna",
+"table": [
+[
+"Positiv",
+"Komparativ",
+"Superlativ"
+],
+[
+"good",
+"better",
+"the best"
+],
+[
+"bad",
+"worse",
+"the worst"
+],
+[
+"far",
+"farther/further",
+"the farthest/furthest"
+],
+[
+"many/much",
+"more",
+"the most"
+],
+[
+"little",
+"less",
+"the least"
+]
+],
+"text": "",
+"examples": []
+},
+{
+"h": "Than och as … as",
+"examples": [
+{
+"t": "My brother is taller than me.",
+"sv": "Min bror är längre än jag."
+},
+{
+"t": "This book is as good as the film.",
+"sv": "Den här boken är lika bra som filmen."
+}
+],
+"text": "",
+"table": []
+}
+],
+"mnemonics": [
+{
+"title": "Kort ord – kort ändelse",
+"text": "”Kort ord får -er, långt ord får **more** – och good, bad, far fuskar alltid lite.”"
+},
+{
+"title": "Bättre sämre",
+"text": "”Good, better, best – never let it rest, till your good is better and your better is best!”"
+}
+],
+"quiz": [
+{
+"q": "Komparativ av ”big”?",
+"o": [
+"biger",
+"bigger",
+"more big"
+],
+"a": 1,
+"why": "Kort vokal + konsonant → dubbel konsonant: bigger."
+},
+{
+"q": "Superlativ av ”beautiful”?",
+"o": [
+"beautifullest",
+"the most beautiful",
+"the more beautiful"
+],
+"a": 1,
+"why": "Långt adjektiv → the most."
+},
+{
+"q": "Komparativ av ”bad”?",
+"o": [
+"badder",
+"worse",
+"worst"
+],
+"a": 1,
+"why": "bad – worse – the worst."
+},
+{
+"q": "Välj rätt: ”She is older ___ me.”",
+"o": [
+"then",
+"than",
+"as"
+],
+"a": 1,
+"why": "Jämförelse → than (then = sedan)."
+}
+]
+},
+{
+"id": "en-confusing",
+"icon": "🔁",
+"title": "Ord som ofta blandas ihop",
+"intro": "Några ord låter likadant men stavas olika. De är vanliga fel i skrivuppgifter.",
+"sections": [
+{
+"h": "Its eller it's",
+"text": "**it's** = it is / it has: *It's cold.*\n**its** = dess (ägande): *The dog wagged its tail.*",
+"table": [],
+"examples": []
+},
+{
+"h": "Their, there, they're",
+"text": "**their** = deras: *their house*\n**there** = där / det finns: *over there, there is*\n**they're** = they are: *They're happy.*",
+"table": [],
+"examples": []
+},
+{
+"h": "Your eller you're",
+"text": "**your** = din/er: *your bag*\n**you're** = you are: *You're late.*",
+"table": [],
+"examples": []
+},
+{
+"h": "Then eller than",
+"text": "**then** = sedan, då: *We ate, then we left.*\n**than** = än (jämförelse): *bigger than*",
+"table": [],
+"examples": []
+},
+{
+"h": "Good eller well",
+"text": "**good** = adjektiv (bra): *a good singer*\n**well** = adverb (bra): *She sings well.*",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Apostrofen = något saknas",
+"text": "”Apostrofen ersätter en bokstav som försvann: it**'**s = it **i**s, you**'**re = you **a**re, they**'**re = they **a**re.”"
+},
+{
+"title": "There har here i sig",
+"text": "”**t-HERE** – there handlar om **plats**, precis som here.”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”___ raining outside.”",
+"o": [
+"Its",
+"It's"
+],
+"a": 1,
+"why": "It is raining → It's."
+},
+{
+"q": "Välj rätt: ”The cat licked ___ paw.”",
+"o": [
+"its",
+"it's"
+],
+"a": 0,
+"why": "Dess tass → its."
+},
+{
+"q": "Välj rätt: ”___ going to the cinema.”",
+"o": [
+"Their",
+"There",
+"They're"
+],
+"a": 2,
+"why": "They are going → They're."
+},
+{
+"q": "Välj rätt: ”Is this ___ phone?”",
+"o": [
+"your",
+"you're"
+],
+"a": 0,
+"why": "Din telefon → your."
+},
+{
+"q": "Välj rätt: ”He plays football very ___.”",
+"o": [
+"good",
+"well"
+],
+"a": 1,
+"why": "Beskriver hur han spelar → adverb: well."
+}
+]
+},
+{
+"id": "en-articles",
+"icon": "🅰️",
+"title": "A, an, the och plural",
+"intro": "**a / an** = en/ett. **the** = bestämd form. Engelska substantiv får oftast **-s** i plural, men några är oregelbundna.",
+"sections": [
+{
+"h": "A eller an?",
+"text": "Det är **ljudet** som bestämmer, inte bokstaven:\n**an** före vokalljud: *an apple, an hour* (h:et är stumt)\n**a** före konsonantljud: *a car, a university* (uttalas ”ju”)",
+"table": [],
+"examples": []
+},
+{
+"h": "Oregelbunden plural",
+"table": [
+[
+"Singular",
+"Plural"
+],
+[
+"child",
+"children"
+],
+[
+"man / woman",
+"men / women"
+],
+[
+"tooth",
+"teeth"
+],
+[
+"foot",
+"feet"
+],
+[
+"mouse",
+"mice"
+],
+[
+"person",
+"people"
+],
+[
+"sheep",
+"sheep"
+],
+[
+"fish",
+"fish"
+],
+[
+"knife",
+"knives"
+],
+[
+"leaf",
+"leaves"
+],
+[
+"city",
+"cities"
+]
+],
+"text": "",
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Lyssna, titta inte",
+"text": "”**An** hour, **a** horse – öronen bestämmer, inte ögonen.”"
+},
+{
+"title": "Feet & teeth",
+"text": "”Två **feet** och många **teeth** – oo blir ee!”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”I'll be back in ___ hour.”",
+"o": [
+"a",
+"an"
+],
+"a": 1,
+"why": "h är stumt → vokalljud → an."
+},
+{
+"q": "Välj rätt: ”She studies at ___ university.”",
+"o": [
+"a",
+"an"
+],
+"a": 0,
+"why": "university uttalas med ”ju” → konsonantljud → a."
+},
+{
+"q": "Plural av ”child”?",
+"o": [
+"childs",
+"childrens",
+"children"
+],
+"a": 2,
+"why": "child – children."
+},
+{
+"q": "Plural av ”mouse”?",
+"o": [
+"mouses",
+"mice",
+"meese"
+],
+"a": 1,
+"why": "mouse – mice."
+}
+]
+},
+{
+"id": "en-prepositions",
+"icon": "📅",
+"title": "Prepositioner för tid: at, on, in",
+"intro": "Svenska elever blandar ofta ihop **at, on** och **in** när det gäller tid. Tänk från litet till stort.",
+"sections": [
+{
+"h": "Regeln",
+"table": [
+[
+"Preposition",
+"Används för",
+"Exempel"
+],
+[
+"at",
+"klockslag, korta tidpunkter",
+"at 7 o'clock, at night, at the weekend (brittiskt)"
+],
+[
+"on",
+"dagar och datum",
+"on Monday, on 24 December, on my birthday"
+],
+[
+"in",
+"månader, årstider, år, delar av dagen",
+"in May, in summer, in 2025, in the morning"
+]
+],
+"text": "",
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Pyramiden",
+"text": "”**AT** är spetsen (klockslag), **ON** är mitten (dagar), **IN** är basen (månader, år, årstider).”\nLiten tid → at, mellan → on, stor tid → in."
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”The film starts ___ 8 o'clock.”",
+"o": [
+"at",
+"on",
+"in"
+],
+"a": 0,
+"why": "Klockslag → at."
+},
+{
+"q": "Välj rätt: ”My birthday is ___ June.”",
+"o": [
+"at",
+"on",
+"in"
+],
+"a": 2,
+"why": "Månad → in."
+},
+{
+"q": "Välj rätt: ”We have PE ___ Tuesdays.”",
+"o": [
+"at",
+"on",
+"in"
+],
+"a": 1,
+"why": "Dagar → on."
+},
+{
+"q": "Välj rätt: ”I read ___ the evening.”",
+"o": [
+"at",
+"on",
+"in"
+],
+"a": 2,
+"why": "Del av dagen → in the evening (men *at night*)."
+}
+]
+},
+{
+"id": "en-conditionals",
+"icon": "🔗",
+"title": "If-satser (villkor)",
+"intro": "If-satser beskriver villkor: *om* något händer, *så* händer något annat.",
+"sections": [
+{
+"h": "Typ 1 – troligt",
+"text": "**If + presens, will + verb**",
+"examples": [
+{
+"t": "If it rains, we will stay inside.",
+"sv": "Om det regnar stannar vi inne."
+},
+{
+"t": "If you study, you will pass the test.",
+"sv": "Om du pluggar klarar du provet."
+}
+],
+"table": []
+},
+{
+"h": "Typ 2 – osannolikt eller påhittat",
+"text": "**If + past, would + verb**",
+"examples": [
+{
+"t": "If I had a million, I would buy a boat.",
+"sv": "Om jag hade en miljon skulle jag köpa en båt."
+},
+{
+"t": "If I were you, I would ask her.",
+"sv": "Om jag vore du skulle jag fråga henne."
+}
+],
+"table": []
+},
+{
+"h": "Viktigt",
+"text": "Ingen **will** eller **would** i själva if-delen: *If it **rains*** (inte *If it will rain*).",
+"table": [],
+"examples": []
+}
+],
+"mnemonics": [
+{
+"title": "Will och would hatar if",
+"text": "”**Will** och **would** sitter aldrig bredvid **if** – de sitter alltid i andra halvan.”"
+}
+],
+"quiz": [
+{
+"q": "Välj rätt: ”If it ___ tomorrow, we will go to the beach.”",
+"o": [
+"will be sunny",
+"is sunny",
+"would be sunny"
+],
+"a": 1,
+"why": "Typ 1: if + presens."
+},
+{
+"q": "Välj rätt: ”If I had a dog, I ___ walk it every day.”",
+"o": [
+"will",
+"would",
+"am"
+],
+"a": 1,
+"why": "Typ 2: if + past, would."
+},
+{
+"q": "Välj rätt: ”If I ___ you, I'd say sorry.”",
+"o": [
+"am",
+"were",
+"will be"
+],
+"a": 1,
+"why": "Fast uttryck: If I were you."
+}
+]
+}
+]
+}

@@ -206,6 +206,8 @@ data class AppData(
     val settings: Settings = Settings(),
     /** Dagar (epochDay) då man tränat – för sviten */
     val practiceDays: Set<Long> = emptySet(),
+    /** Grammatik: resultat per ämne (id) */
+    val grammarScores: Map<String, GrammarScore> = emptyMap(),
     val version: Int = 2,
 )
 

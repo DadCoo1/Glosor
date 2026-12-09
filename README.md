@@ -17,6 +17,9 @@ Byggd på inlärningsprinciperna: aktiv återkallning, intervallrepetition, dubb
 - **Synonymläge (av/på):** visar och tränar synonymer och godtar synonymer när man skriver (inte i glosförhöret).
 - **Påminnelser:** på valda tider, bara när det finns något att träna, plus "första minnestestet" 10 minuter efter inlärning.
 
+## Grammatik
+Tre fördjupningsdelar för 13–15 år: svensk (9 ämnen), engelsk (10) och fransk (12) grammatik. Varje ämne har förklaringar, tabeller, exempel (engelska och franska går att lyssna på), minnesramsor och ett självtest där svarsalternativen blandas. Resultaten sparas och ämnen som behöver repeteras (under 80 % eller efter 1, 3, 7, 14, 30 dagar) markeras.
+
 ## Slå upp
 Sökrutan på startsidan slår upp ord på svenska, engelska och franska: betydelse (svensk definition ur Folkets lexikon, engelsk ur WordNet), översättningar, exempelmeningar med översättning, synonymer, böjningar, genus och uttal. Tryck på ett ord för att slå upp det; uppslagna ord kan läggas till i en gloslista.
 
