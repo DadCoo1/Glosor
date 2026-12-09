@@ -315,16 +315,19 @@ private fun DeepInfo(w: Word, settings: Settings, showContext: Boolean = true, l
         val expl = w.explanation.ifBlank { w.sense?.definition ?: "" }
         val pos = if (w.explanation.isBlank()) w.sense?.pos?.takeIf { it.isNotBlank() }?.let { "($it) " + if (lang == "fra") "på engelska: " else "" } ?: "" else ""
         if (expl.isNotBlank()) Text(pos + expl, fontSize = 13.sp, color = Palette.Ink.copy(alpha = 0.8f),
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp))
     }
     if (showContext) {
         val ex = w.contextSentence()
         if (ex.isNotBlank()) Text(highlight(ex, w.term), fontStyle = FontStyle.Italic, color = Palette.Pencil,
-            fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp))
     }
     if (settings.synonymMode) {
         val syn = w.allSynonyms()
-        if (syn.isNotEmpty()) Text("≈ " + syn.take(4).joinToString(", "), color = Palette.Ocean, fontSize = 14.sp,
+        if (syn.isNotEmpty()) Text("≈ " + syn.take(4).joinToString(", "), color = Palette.Ocean, fontSize = 14.sp, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
     }
 }
