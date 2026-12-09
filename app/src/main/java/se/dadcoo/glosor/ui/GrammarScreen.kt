@@ -221,7 +221,8 @@ private fun TopicScreen(t: GTopic, lang: String, speaker: Speaker, score: Gramma
 
 /**
  * Tabell med raka kolumner: varje kolumn får samma bredd i alla rader (bredaste cellen, högst 230 dp),
- * alla celler i en rad får samma höjd, och tabellen fyller bredden om den får plats – annars kan den scrollas i sidled.
+ * alla celler i en rad får samma höjd och tabellen anpassas till skärmbredden (texten radbryts).
+ * Bara om kolumnerna inte ens får plats med minsta bredd kan tabellen scrollas i sidled.
  */
 @Composable
 private fun GrammarTable(rows: List<List<String>>) {
@@ -247,6 +248,19 @@ private fun GrammarTable(rows: List<List<String>>) {
                 measurables.forEachIndexed { i, m ->
                     val c = i % cols
                     widths[c] = maxOf(widths[c], m.maxIntrinsicWidth(Int.MAX_VALUE).coerceIn(minW, maxW))
+                }
+                // För bred? Krymp kolumnerna (texten radbryts) så att hela tabellen syns, så länge minsta bredd räcker
+                val wide = widths.sum()
+                val minCol = 72.dp.roundToPx()
+                if (wide > available && cols * minCol <= available) {
+                    for (c in 0 until cols) widths[c] = maxOf(minCol, widths[c] * available / wide)
+                    var over = widths.sum() - available
+                    while (over > 0) {
+                        val c = widths.indices.maxByOrNull { widths[it] } ?: break
+                        val cut = minOf(over, widths[c] - minCol)
+                        if (cut <= 0) break
+                        widths[c] -= cut; over -= cut
+                    }
                 }
                 // Fyll ut till hela bredden om tabellen är smalare än skärmen
                 val total = widths.sum()
