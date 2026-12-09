@@ -1,6 +1,5 @@
 #!/bin/bash
 # Röktest som gör som en användare: läs in bild -> spara -> träna -> lämna -> stäng -> starta igen.
-set -x
 P=se.dadcoo.glosor
 OUT=smoke-out; mkdir -p $OUT
 APK=app/build/outputs/apk/debug/app-debug.apk
@@ -37,9 +36,8 @@ crashed() { adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" >/dev/null; }
 adb shell am start -W -n $P/.MainActivity; sleep 6; shot 01-home; texts
 
 # 2. Dela en tabellbild via appens egen FileProvider -> OCR -> spara
-adb push .github/smoke/list.png /data/local/tmp/list.png
-adb shell chmod 644 /data/local/tmp/list.png
-adb shell run-as $P sh -c 'mkdir -p cache/photos && cp /data/local/tmp/list.png cache/photos/list.png'
+adb exec-in run-as $P sh -c 'mkdir -p cache/photos && cat > cache/photos/list.png' < .github/smoke/list.png
+adb shell run-as $P ls -la cache/photos
 adb shell am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://$P.files/photos/list.png -n $P/.MainActivity
 sleep 30; shot 02-ocr; echo "== OCR-skärm =="; texts
 tap_text "Spara och börja" ; sleep 8; shot 03-learn; echo "== Lär in =="; texts
