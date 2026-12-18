@@ -73,7 +73,8 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "Franska" && sleep 2 && tap_text "Passé composé" && sleep 3 && shot 14-grammar-fr && texts | head -6
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 
-# 7. Geografi
+# 7. Geografi (starta om appen så att vi står på startsidan)
+adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; sleep 8
 tap_text "Geografi" || { swipe_up; tap_text "Geografi"; }
 sleep 8; shot 15-globe; texts | head -12
 tap_text "Europa"; sleep 5; shot 16-europe
