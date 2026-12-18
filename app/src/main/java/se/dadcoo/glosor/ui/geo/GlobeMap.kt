@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -55,6 +56,8 @@ data class MapStyle(
     val blind: Boolean = false,
     /** Markera en stad (t.ex. huvudstaden man frågar om) */
     val marker: Pair<Double, Double>? = null,
+    /** Hela världen i fokus (då visas huvudstäder först när man zoomar in) */
+    val focusAll: Boolean = false,
 )
 
 /**
@@ -183,6 +186,7 @@ fun GlobeMap(
 
     Canvas(
         modifier
+            .clipToBounds()
             .pointerInput(data) {
                 detectTransformGestures { _, pan, zoomChange, _ ->
                     state.panBy(pan.x, pan.y)
@@ -396,7 +400,7 @@ fun GlobeMap(
                     nc.drawCircle(p.x, p.y, 2.8f * density, paints.dot)
                     if (!style.blind && state.zoom > 2f) label(city.sv, Offset(p.x + 5 * density, p.y + 3 * density), 9.5f * density, paints.small, paints.smallHalo)
                 }
-                if (layers.capitals) c.capital?.let { cap ->
+                if (layers.capitals && (state.zoom > 1.4f || style.focus(c.iso) && !style.focusAll)) c.capital?.let { cap ->
                     val p = project(cap.lon, cap.lat) ?: return@let
                     paints.dot.color = 0xFFC2185B.toInt()
                     nc.drawCircle(p.x, p.y, 3.6f * density, paints.dot)

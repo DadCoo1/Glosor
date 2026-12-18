@@ -79,9 +79,9 @@ tap_text "Geografi" || { swipe_up; tap_text "Geografi"; }
 sleep 8; shot 15-globe; texts | head -12
 tap_text "Europa"; sleep 5; shot 16-europe
 tap_text "Norden"; sleep 5; shot 17-norden
-adb shell input tap 470 1000; sleep 3; shot 18-fact; echo "== Faktaruta =="; texts | head -25
+adb shell input tap 790 760; sleep 3; shot 18-fact; echo "== Faktaruta =="; texts | head -25
 tap_text "Alla"; sleep 4
-tap_text "Lager"; sleep 2; tap_text "Floder"; tap_text "Flaggor"; tap_text "Berg och"; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 19-layers
+tap_text "&#128506;"; sleep 2; tap_text "Floder"; tap_text "Flaggor"; tap_text "Berg och"; tap_text "Sjöar"; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 19-layers
 tap_text "Peka ut landet"; sleep 5; shot 20-drill; texts | head -6
 adb shell input tap 540 1100; sleep 2; shot 21-drill-tap; texts | grep -E "Det där|Rätt" | head -2
 tap_text "Vet inte"; sleep 2; shot 22-drill-answer

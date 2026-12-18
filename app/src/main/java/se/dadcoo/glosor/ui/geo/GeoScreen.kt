@@ -237,6 +237,7 @@ private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Sp
     val style = MapStyle(
         layers = MapLayers(layers.names, layers.capitals, layers.cities, layers.flags, layers.rivers, layers.lakes, layers.mountains),
         focus = { it in memberSet || areaKey == Geo.WORLD.key },
+        focusAll = areaKey == Geo.WORLD.key,
         highlight = progressColors + (selected?.let { mapOf(it to C_TARGET) } ?: emptyMap()),
     )
 
