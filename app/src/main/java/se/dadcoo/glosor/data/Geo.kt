@@ -32,9 +32,9 @@ import kotlin.math.sin
     fun localeTag() = "$lang-$iso"
 }
 
-@Serializable data class GeoRiver(val name: String, val lines: List<List<List<Double>>>)
-@Serializable data class GeoArea(val name: String, val rings: List<List<List<Double>>>, val lx: Double, val ly: Double)
-@Serializable data class GeoPeak(val name: String, val elev: Int, val lon: Double, val lat: Double)
+@Serializable data class GeoRiver(val name: String = "", val lines: List<List<List<Double>>>)
+@Serializable data class GeoArea(val name: String = "", val rings: List<List<List<Double>>>, val lx: Double, val ly: Double)
+@Serializable data class GeoPeak(val name: String = "", val elev: Int, val lon: Double, val lat: Double)
 @Serializable data class GeoFeatures(
     val rivers: List<GeoRiver> = emptyList(), val lakes: List<GeoArea> = emptyList(),
     val ranges: List<GeoArea> = emptyList(), val peaks: List<GeoPeak> = emptyList(),
@@ -109,7 +109,7 @@ class GeoData(
 
 object Geo {
     @Volatile private var data: GeoData? = null
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     val WORLD = GeoArea2("Världen", "Hela världen", 15.0, 25.0, 360.0) { true }
 
     fun load(ctx: Context): GeoData = data ?: synchronized(this) {

@@ -123,8 +123,21 @@ fun GeoScreen(speaker: Speaker, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val repo = remember { Repository.get(ctx) }
     val app by repo.state.collectAsState()
-    val data by produceState<GeoData?>(null) { value = withContext(Dispatchers.IO) { Geo.load(ctx) } }
+    var error by remember { mutableStateOf<String?>(null) }
+    val data by produceState<GeoData?>(null) {
+        value = try { withContext(Dispatchers.IO) { Geo.load(ctx) } } catch (e: Exception) {
+            android.util.Log.e("Glosor", "Geodata", e); error = e.toString(); null
+        }
+    }
     val d = data
+    error?.let { msg ->
+        Column(Modifier.fillMaxSize().background(Palette.Desk).statusBarsPadding().padding(24.dp)) {
+            Text("Kartan kunde inte laddas", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.Deep)
+            Text(msg, fontSize = 12.sp, color = Palette.Pencil, modifier = Modifier.padding(vertical = 12.dp))
+            Button(onClick = onBack) { Text("Tillbaka") }
+        }
+        return
+    }
     if (d == null) {
         Box(Modifier.fillMaxSize().background(Palette.Desk), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
