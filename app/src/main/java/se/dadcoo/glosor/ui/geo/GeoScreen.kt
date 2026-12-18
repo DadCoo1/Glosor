@@ -176,7 +176,8 @@ private fun buildSession(
     }
     val due = pairs.filter { p.review(it.iso, it.drill)?.let { r -> r.dueAt <= now } == true }
         .sortedBy { p.review(it.iso, it.drill)!!.dueAt }
-    val fresh = pairs.filter { p.review(it.iso, it.drill) == null }.shuffled().take(10)
+    // Nya länder: de stora först, mikrostaterna sist
+    val fresh = pairs.filter { p.review(it.iso, it.drill) == null }.sortedByDescending { d.country(it.iso)?.area ?: 0 }.take(10)
     var chosen = (due + fresh).take(max)
     if (chosen.isEmpty()) {
         // Allt sitter just nu: extra träning med de osäkraste först
@@ -630,14 +631,18 @@ private fun DrillScreen(
         marker = if (item.drill == GeoDrill.CAPITAL && answered != null) c.capital?.let { it.lat to it.lon } else null,
     )
 
-    // Visa landet när man frågar om huvudstaden eller grannarna
-    LaunchedEffect(s.index) {
-        if (item.drill == GeoDrill.CAPITAL || item.drill == GeoDrill.NEIGHBORS) {
-            if (area.key == Geo.WORLD.key || item.drill == GeoDrill.NEIGHBORS) {
-                val span = maxOf(16.0, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * (if (item.drill == GeoDrill.NEIGHBORS) 4.0 else 3.0))
-                globe.animateTo(GeoArea2(c.iso, c.sv, c.lx, c.ly, span.coerceAtMost(90.0)) { true })
-            }
-        } else if (globe.flat < 0.5f || area.key == Geo.WORLD.key) globe.animateTo(area)
+    // Kartans utsnitt: landet vid huvudstads- och grannfrågor, annars området. Efter svaret zoomas små länder fram.
+    var view by remember { mutableStateOf("") }
+    LaunchedEffect(s.index, answered) {
+        fun around(factor: Double, min: Double) = GeoArea2("${c.iso}/$factor", c.sv, c.lx, c.ly,
+            maxOf(min, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * factor).coerceAtMost(90.0)) { true }
+        val target = when {
+            item.drill == GeoDrill.NEIGHBORS -> around(4.0, 16.0)
+            item.drill == GeoDrill.CAPITAL -> around(3.0, 10.0)
+            answered != null && c.area < 60_000 -> around(4.0, 5.0)
+            else -> area
+        }
+        if (target.key != view) { view = target.key; globe.animateTo(target) }
     }
 
     Column(Modifier.fillMaxSize().background(Palette.Desk).imePadding()) {
@@ -700,13 +705,12 @@ private fun DrillScreen(
                 val col = when (answered) { Grade.KAN -> Palette.Kan; Grade.OSAKER -> Palette.Osaker; else -> Palette.KanInte }
                 Text(message, color = col, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 if (item.drill == GeoDrill.CAPITAL && typed.isNotBlank() && answered != Grade.KAN) Text("Du skrev: $typed", color = Palette.Pencil, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-                FactCard(d, c, speaker)
                 Button(
                     onClick = { s.index++ },
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean),
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 ) { Text(if (s.index + 1 < s.items.size) "Nästa" else "Klar") }
+                FactCard(d, c, speaker)
             }
         }
     }

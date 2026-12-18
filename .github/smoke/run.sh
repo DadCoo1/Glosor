@@ -90,7 +90,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3
 tap_text "Skriv huvudstaden"; sleep 4; texts | grep -E "huvudstaden i" | head -1
 adb shell input text "Paris"; sleep 1; tap_text "Rätta"; sleep 2; shot 23-capital; texts | grep -E "Rätt|Nästan" | head -2
 adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "Gör"; sleep 2; shot 24-homework; tap_text "Spara"; sleep 2; shot 25-homework-saved
+swipe_up; tap_text "Gör"; sleep 2; shot 24-homework; tap_text "Spara"; sleep 2; shot 25-homework-saved
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 26-home-geo
 
 # 8. Slumpklick
