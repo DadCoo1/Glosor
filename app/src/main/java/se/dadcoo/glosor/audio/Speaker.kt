@@ -46,5 +46,19 @@ class Speaker(ctx: Context) {
         tts.speak(text.replace("/", ", "), TextToSpeech.QUEUE_FLUSH, null, "glosa")
     }
 
+    /** Läser upp med en valfri språkkod (t.ex. "de-CH"). Returnerar false om rösten saknas. */
+    fun speakTag(text: String, tag: String, slow: Boolean = false): Boolean {
+        if (!ready || text.isBlank()) return false
+        val loc = Locale.forLanguageTag(tag)
+        var r = tts.setLanguage(loc)
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            r = tts.setLanguage(Locale(loc.language))
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return false
+        }
+        tts.setSpeechRate(if (slow) 0.5f else 0.9f)
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "geo")
+        return true
+    }
+
     fun shutdown() = tts.shutdown()
 }

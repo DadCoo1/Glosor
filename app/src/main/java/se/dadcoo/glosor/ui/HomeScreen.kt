@@ -78,6 +78,7 @@ fun HomeScreen(
     onManual: () -> Unit,
     onSettings: () -> Unit,
     onLookup: () -> Unit,
+    onGeo: () -> Unit = {},
     onGrammar: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -171,6 +172,32 @@ fun HomeScreen(
                                 .padding(horizontal = 14.dp, vertical = 8.dp)) { Text(name, color = Palette.Ocean) }
                         }
                     }
+                }
+            }
+            item {
+                // Geografi: världens länder och huvudstäder på en jordglob
+                val geoDue = remember(data.geo.reviews) { se.dadcoo.glosor.ui.geo.geoDueCount(data.geo) }
+                val today = se.dadcoo.glosor.learn.Scheduler.today()
+                val hw = data.geo.homework.filter { (it.testDay ?: Long.MAX_VALUE) >= today }.minByOrNull { it.testDay ?: Long.MAX_VALUE }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Foam).clickable(onClick = onGeo).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("🌍", fontSize = 30.sp, modifier = Modifier.padding(end = 12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Geografi", fontWeight = FontWeight.SemiBold, color = Palette.Deep)
+                        Text(
+                            when {
+                                hw != null && hw.testDay != null -> "Läxa: ${hw.title} · förhör " + when (val left = hw.testDay - today) {
+                                    0L -> "i dag"; 1L -> "i morgon"; else -> "om $left dagar"
+                                }
+                                hw != null -> "Läxa: ${hw.title}"
+                                else -> "Länder, huvudstäder och flaggor"
+                            },
+                            fontSize = 13.sp, color = Palette.Pencil,
+                        )
+                    }
+                    if (geoDue > 0) Text("$geoDue att repetera", fontSize = 13.sp, color = Palette.Osaker)
                 }
             }
             if (decks.isEmpty()) {

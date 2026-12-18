@@ -208,7 +208,47 @@ data class AppData(
     val practiceDays: Set<Long> = emptySet(),
     /** Grammatik: resultat per ämne (id) */
     val grammarScores: Map<String, GrammarScore> = emptyMap(),
+    /** Geografi: framsteg per land och övningstyp, läxor och kartlager */
+    val geo: GeoProgress = GeoProgress(),
     val version: Int = 2,
+)
+
+/** Övningstyper i geografi. */
+enum class GeoDrill(val title: String, val icon: String, val sub: String) {
+    POINT("Peka ut landet", "👆", "Hitta landet på blindkartan"),
+    CAPITAL("Skriv huvudstaden", "✍️", "Stava huvudstaden på svenska"),
+    CAPITAL_COUNTRY("Vems huvudstad?", "🏛️", "Peka på landet som har huvudstaden"),
+    FLAG("Vilken flagga?", "🚩", "Peka på landet som flaggan tillhör"),
+    NEIGHBORS("Grannländer", "🤝", "Peka ut alla grannländer"),
+}
+
+@Serializable
+data class GeoHomework(
+    val id: String,
+    /** Område, t.ex. "Europa" eller "Europa/Norden" */
+    val area: String,
+    val title: String,
+    val testDay: Long? = null,
+    val drills: List<GeoDrill> = listOf(GeoDrill.POINT, GeoDrill.CAPITAL),
+    val createdAt: Long = System.currentTimeMillis(),
+    val doneDays: Map<Long, String> = emptyMap(),
+)
+
+@Serializable
+data class GeoProgress(
+    /** Nyckel "ISO:DRILL" */
+    val reviews: Map<String, Review> = emptyMap(),
+    val homework: List<GeoHomework> = emptyList(),
+    val layers: GeoLayerPrefs = GeoLayerPrefs(),
+    val includeTerritories: Boolean = false,
+) {
+    fun review(iso: String, d: GeoDrill) = reviews["$iso:${d.name}"]
+}
+
+@Serializable
+data class GeoLayerPrefs(
+    val names: Boolean = true, val capitals: Boolean = true, val cities: Boolean = false, val flags: Boolean = false,
+    val rivers: Boolean = false, val lakes: Boolean = false, val mountains: Boolean = false, val progress: Boolean = false,
 )
 
 val LANGS = linkedMapOf(

@@ -95,8 +95,12 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, param
         when (inputData.getString("type")) {
             "ten" -> {
                 val due = data.decks.sumOf { Scheduler.dueCount(it) }
+                val now = System.currentTimeMillis()
+                val geoDue = data.geo.reviews.values.count { it.step == 1 && it.dueAt <= now }
                 if (due > 0) Reminders.notify(ctx, 2, "Dags för första minnestestet!",
                     "Det har gått 10 minuter. Testa $due kort nu – då fastnar de mycket bättre.")
+                else if (geoDue > 0) Reminders.notify(ctx, 2, "Dags för första minnestestet!",
+                    "Det har gått 10 minuter. Testa dina $geoDue länder igen – då fastnar de.")
             }
             else -> {
                 val plans = Planner.today(data).filter { !it.done }
@@ -109,6 +113,18 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, param
                         else -> "${first.title}: ${first.cards} kort, ca ${first.minutes} min."
                     }
                     Reminders.notify(ctx, 1, "Dags att träna glosor", text)
+                } else {
+                    val today = Scheduler.today()
+                    val hw = data.geo.homework.firstOrNull { (it.testDay ?: Long.MAX_VALUE) >= today && today !in it.doneDays }
+                    if (hw != null) {
+                        val left = hw.testDay?.let { it - today }
+                        val text = when (left) {
+                            0L -> "Förhör i dag: ${hw.title}! En snabb repetition på kartan gör susen."
+                            1L -> "Förhör i morgon: ${hw.title}. Kör en generalrepetition på kartan."
+                            else -> "Öva ${hw.title} på kartan – 10 minuter räcker."
+                        }
+                        Reminders.notify(ctx, 1, "Dags att öva geografi", text)
+                    }
                 }
                 Reminders.scheduleDaily(ctx)
             }

@@ -73,7 +73,26 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "Franska" && sleep 2 && tap_text "Passé composé" && sleep 3 && shot 14-grammar-fr && texts | head -6
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 
-# 7. Slumpklick
+# 7. Geografi
+tap_text "Geografi" || { swipe_up; tap_text "Geografi"; }
+sleep 8; shot 15-globe; texts | head -12
+tap_text "Europa"; sleep 5; shot 16-europe
+tap_text "Norden"; sleep 5; shot 17-norden
+adb shell input tap 470 1000; sleep 3; shot 18-fact; echo "== Faktaruta =="; texts | head -25
+tap_text "Alla"; sleep 4
+tap_text "Lager"; sleep 2; tap_text "Floder"; tap_text "Flaggor"; tap_text "Berg och"; adb shell input keyevent KEYCODE_BACK; sleep 3; shot 19-layers
+tap_text "Peka ut landet"; sleep 5; shot 20-drill; texts | head -6
+adb shell input tap 540 1100; sleep 2; shot 21-drill-tap; texts | grep -E "Det där|Rätt" | head -2
+tap_text "Vet inte"; sleep 2; shot 22-drill-answer
+tap_text "Nästa"; sleep 3
+adb shell input keyevent KEYCODE_BACK; sleep 3
+tap_text "Skriv huvudstaden"; sleep 4; texts | grep -E "huvudstaden i" | head -1
+adb shell input text "Paris"; sleep 1; tap_text "Rätta"; sleep 2; shot 23-capital; texts | grep -E "Rätt|Nästan" | head -2
+adb shell input keyevent KEYCODE_BACK; sleep 3
+tap_text "Gör"; sleep 2; shot 24-homework; tap_text "Spara"; sleep 2; shot 25-homework-saved
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 26-home-geo
+
+# 8. Slumpklick
 adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 -v 1500 > $OUT/monkey.txt 2>&1
 
 adb logcat -d > $OUT/logcat.txt

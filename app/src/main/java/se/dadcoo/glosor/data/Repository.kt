@@ -83,6 +83,8 @@ class Repository private constructor(private val file: File) {
         update { parsed }
     }
 
+    fun updateGeo(block: (GeoProgress) -> GeoProgress) = update { it.copy(geo = block(it.geo)) }
+
     fun saveGrammarScore(topicId: String, percent: Int) = update { d ->
         val old = d.grammarScores[topicId] ?: GrammarScore()
         // Bara lyckade försök (minst 80 %) flyttar fram nästa repetition

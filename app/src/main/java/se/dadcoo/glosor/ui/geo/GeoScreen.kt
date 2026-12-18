@@ -1,0 +1,747 @@
+package se.dadcoo.glosor.ui.geo
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import se.dadcoo.glosor.audio.Speaker
+import se.dadcoo.glosor.data.Geo
+import se.dadcoo.glosor.data.GeoArea2
+import se.dadcoo.glosor.data.GeoCountry
+import se.dadcoo.glosor.data.GeoData
+import se.dadcoo.glosor.data.GeoDrill
+import se.dadcoo.glosor.data.GeoHomework
+import se.dadcoo.glosor.data.GeoLayerPrefs
+import se.dadcoo.glosor.data.GeoProgress
+import se.dadcoo.glosor.data.Grade
+import se.dadcoo.glosor.data.Repository
+import se.dadcoo.glosor.data.Review
+import se.dadcoo.glosor.learn.AnswerCheck
+import se.dadcoo.glosor.learn.Scheduler
+import se.dadcoo.glosor.reminders.Reminders
+import se.dadcoo.glosor.ui.Hand
+import se.dadcoo.glosor.ui.Palette
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private const val C_TARGET = 0xFF4FC3D9.toInt()
+private const val C_RIGHT = 0xFF7BC88F.toInt()
+private const val C_WRONG = 0xFFF29AA5.toInt()
+private const val C_UNSURE = 0xFFF6D36B.toInt()
+
+/** Ett område (världsdel eller region) utifrån nyckeln, t.ex. "Europa/Norden". */
+fun GeoData.area(key: String): GeoArea2 {
+    if (key == Geo.WORLD.key) return Geo.WORLD
+    for ((c, regions) in areas) {
+        if (c.key == key) return c
+        regions.firstOrNull { it.key == key }?.let { return it }
+    }
+    return Geo.WORLD
+}
+
+fun GeoData.members(area: GeoArea2, territories: Boolean) = countries.filter { area.members(it) && (territories || it.sovereign) }
+
+/** Antal övningar som är dags att repetera (för startsidan). */
+fun geoDueCount(p: GeoProgress, now: Long = System.currentTimeMillis()) = p.reviews.values.count { it.dueAt <= now }
+
+@Composable
+fun GeoScreen(speaker: Speaker, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val repo = remember { Repository.get(ctx) }
+    val app by repo.state.collectAsState()
+    val data by produceState<GeoData?>(null) { value = withContext(Dispatchers.IO) { Geo.load(ctx) } }
+    val d = data
+    if (d == null) {
+        Box(Modifier.fillMaxSize().background(Palette.Desk), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator(color = Palette.Ocean)
+                Text("Laddar jordgloben …", Modifier.padding(top = 12.dp), color = Palette.Pencil)
+            }
+        }
+        return
+    }
+    GeoContent(d, app.geo, repo, speaker, onBack)
+}
+
+private class DrillItem(val iso: String, val drill: GeoDrill, var retry: Boolean = false)
+
+/** Ett övningspass: länder att fråga om, i ordning. Felsvar kommer tillbaka senare i passet. */
+private class Session(val title: String, val items: MutableList<DrillItem>, val homeworkId: String?, val testDay: Long?) {
+    var index by mutableIntStateOf(0)
+    val total = items.size
+    val results = mutableStateListOf<Pair<DrillItem, Grade>>()
+    val current get() = items.getOrNull(index)
+}
+
+private fun buildSession(
+    d: GeoData, p: GeoProgress, area: GeoArea2, drills: List<GeoDrill>, homework: GeoHomework?, max: Int = 20,
+): Session {
+    val now = System.currentTimeMillis()
+    val members = d.members(area, p.includeTerritories)
+    val pairs = drills.flatMap { dr ->
+        members.filter { c ->
+            when (dr) {
+                GeoDrill.CAPITAL, GeoDrill.CAPITAL_COUNTRY -> c.capital != null
+                GeoDrill.NEIGHBORS -> c.neighbors.any { d.byIso.containsKey(it) }
+                else -> true
+            }
+        }.map { DrillItem(it.iso, dr) }
+    }
+    val due = pairs.filter { p.review(it.iso, it.drill)?.let { r -> r.dueAt <= now } == true }
+        .sortedBy { p.review(it.iso, it.drill)!!.dueAt }
+    val fresh = pairs.filter { p.review(it.iso, it.drill) == null }.shuffled().take(10)
+    var chosen = (due + fresh).take(max)
+    if (chosen.isEmpty()) {
+        // Allt sitter just nu: extra träning med de osäkraste först
+        chosen = pairs.sortedBy { p.review(it.iso, it.drill)?.step ?: 0 }.take(max)
+    }
+    // Blanda så att samma land inte kommer två gånger i rad
+    val list = chosen.shuffled().toMutableList()
+    return Session(homework?.title ?: area.title, list, homework?.id, homework?.testDay)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Speaker, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val globe = remember { GlobeState() }
+    var areaKey by rememberSaveable { mutableStateOf(p.homework.firstOrNull { (it.testDay ?: Long.MAX_VALUE) >= Scheduler.today() }?.area ?: Geo.WORLD.key) }
+    val area = remember(areaKey) { d.area(areaKey) }
+    val continentKey = areaKey.substringBefore('/')
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var layersOpen by remember { mutableStateOf(false) }
+    var homeworkOpen by remember { mutableStateOf(false) }
+    var session by remember { mutableStateOf<Session?>(null) }
+    val today = Scheduler.today()
+    val homework = p.homework.firstOrNull { it.area == areaKey }
+    val members = remember(areaKey, p.includeTerritories) { d.members(area, p.includeTerritories) }
+    val memberSet = remember(members) { members.map { it.iso }.toSet() }
+
+    LaunchedEffect(areaKey) {
+        while (globe.width <= 1f) delay(16)
+        if (areaKey == Geo.WORLD.key && globe.flat == 0f && globe.zoom == 1f) {
+            // Jorden snurrar sakta när man kommer in
+            globe.animateTo(Geo.WORLD.copy(lon = globe.lon + 40))
+            return@LaunchedEffect
+        }
+        globe.animateTo(area)
+    }
+
+    val s = session
+    if (s != null) {
+        DrillScreen(d, p, s, globe, area, memberSet, repo, speaker, onClose = {
+            session = null
+            Reminders.scheduleTenMinuteCheck(ctx)
+        })
+        return
+    }
+
+    val layers = p.layers
+    val progressColors = remember(p.reviews, layers.progress) {
+        if (!layers.progress) emptyMap() else d.countries.mapNotNull { c ->
+            val rs = GeoDrill.entries.mapNotNull { p.review(c.iso, it) }
+            if (rs.isEmpty()) null else c.iso to when (rs.minOf { it.lastGrade }) {
+                Grade.KAN.ordinal -> C_RIGHT
+                Grade.OSAKER.ordinal -> C_UNSURE
+                else -> C_WRONG
+            }
+        }.toMap()
+    }
+    val style = MapStyle(
+        layers = MapLayers(layers.names, layers.capitals, layers.cities, layers.flags, layers.rivers, layers.lakes, layers.mountains),
+        focus = { it in memberSet || areaKey == Geo.WORLD.key },
+        highlight = progressColors + (selected?.let { mapOf(it to C_TARGET) } ?: emptyMap()),
+    )
+
+    Column(Modifier.fillMaxSize().background(Palette.Desk)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Tillbaka", tint = Palette.Deep) }
+            Text("Geografi", fontFamily = Hand, fontSize = 30.sp, color = Palette.Deep, modifier = Modifier.weight(1f))
+            TextButton(onClick = { layersOpen = true }) { Text("🗺️ Lager", color = Palette.Deep) }
+        }
+        // Världsdelar
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AreaChip("🌍 Världen", areaKey == Geo.WORLD.key) { areaKey = Geo.WORLD.key; selected = null }
+            d.areas.forEach { (c, _) -> AreaChip(c.title, continentKey == c.key) { areaKey = c.key; selected = null } }
+        }
+        // Regioner i vald världsdel
+        val regions = d.areas.firstOrNull { it.first.key == continentKey }?.second.orEmpty()
+        AnimatedVisibility(regions.size > 1) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AreaChip("Alla", areaKey == continentKey, small = true) { areaKey = continentKey; selected = null }
+                regions.forEach { r -> AreaChip(r.title, areaKey == r.key, small = true) { areaKey = r.key; selected = null } }
+            }
+        }
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            GlobeMap(globe, d, style, Modifier.fillMaxSize(), onTap = { iso -> selected = iso })
+        }
+
+        val sel = selected?.let { d.country(it) }
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Palette.Paper)
+                .navigationBarsPadding().heightIn(max = 380.dp).verticalScroll(rememberScrollState()).padding(16.dp)
+        ) {
+            if (sel != null) {
+                FactCard(d, sel, speaker, onClose = { selected = null }, onCountry = { selected = it })
+            } else {
+                PracticePanel(d, p, area, members, homework, today,
+                    onStart = { drills -> session = buildSession(d, p, area, drills, homework) },
+                    onHomework = { homeworkOpen = true })
+            }
+        }
+    }
+
+    if (layersOpen) LayerSheet(p, repo) { layersOpen = false }
+    if (homeworkOpen) HomeworkDialog(area, homework, onDismiss = { homeworkOpen = false }, onSave = { hw ->
+        repo.updateGeo { g -> g.copy(homework = g.homework.filterNot { it.area == hw.area } + hw) }
+        homeworkOpen = false
+    }, onDelete = {
+        repo.updateGeo { g -> g.copy(homework = g.homework.filterNot { it.area == areaKey }) }
+        homeworkOpen = false
+    })
+}
+
+@Composable
+private fun AreaChip(text: String, on: Boolean, small: Boolean = false, onClick: () -> Unit) {
+    FilterChip(
+        selected = on, onClick = onClick,
+        label = { Text(text, fontSize = if (small) 13.sp else 14.sp) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = Palette.Ocean, selectedLabelColor = Color.White,
+            containerColor = Palette.Foam, labelColor = Palette.Deep,
+        ),
+        border = null,
+    )
+}
+
+private fun fmtPop(n: Long): String = when {
+    n >= 1_000_000_000 -> String.format(Locale("sv", "SE"), "%.2f miljarder", n / 1e9)
+    n >= 10_000_000 -> String.format(Locale("sv", "SE"), "%.0f miljoner", n / 1e6)
+    n >= 1_000_000 -> String.format(Locale("sv", "SE"), "%.1f miljoner", n / 1e6)
+    else -> Geo.formatNumber(n)
+}
+
+private fun fmtDay(day: Long): String =
+    LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale("sv", "SE")))
+
+/** Faktaruta om ett land med uttal på originalspråket. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FactCard(d: GeoData, c: GeoCountry, speaker: Speaker, onClose: (() -> Unit)? = null, onCountry: (String) -> Unit = {}) {
+    var noVoice by remember(c.iso) { mutableStateOf(false) }
+    fun say(text: String) { if (!speaker.speakTag(text, c.localeTag())) noVoice = true }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(c.flag, fontSize = 40.sp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(c.sv, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.Deep)
+                if (c.local.isNotBlank() && c.local != c.sv)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { say(c.local) }) {
+                        Text(c.local, color = Palette.Ocean, fontSize = 16.sp)
+                        Text("  🔊", fontSize = 16.sp)
+                    }
+                else Text("🔊 Lyssna", color = Palette.Ocean, modifier = Modifier.clickable { say(c.local.ifBlank { c.en }) })
+            }
+            if (onClose != null) IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Stäng", tint = Palette.Pencil) }
+        }
+        if (!c.sovereign && c.owner.isNotBlank()) Text("Hör till ${d.country(c.owner)?.sv ?: c.owner}", color = Palette.Pencil, fontSize = 13.sp)
+        c.capital?.let { cap ->
+            Spacer(Modifier.height(10.dp))
+            Text("HUVUDSTAD", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🏛️ ${cap.sv}", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = Palette.Deep)
+                if (cap.local.isNotBlank() && cap.local != cap.sv) Text("  (${cap.local})", color = Palette.Ocean)
+                Text("  🔊", modifier = Modifier.clickable { say(cap.local.ifBlank { cap.sv }) }.padding(4.dp))
+            }
+            if (cap.pop > 0) Text("${fmtPop(cap.pop)} invånare", fontSize = 13.sp, color = Palette.Pencil)
+        }
+        if (c.capitalNote.isNotBlank()) Text("ℹ️ ${c.capitalNote}", fontSize = 13.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 4.dp))
+        if (noVoice) Text("Telefonen saknar röst för ${Geo.languageName(c.lang)}. Den kan laddas ner under Inställningar → Text till tal.",
+            fontSize = 12.sp, color = Palette.KanInte, modifier = Modifier.padding(top = 4.dp))
+        if (c.cities.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text("STÖRSTA STÄDERNA", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
+            c.cities.forEachIndexed { i, city ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { say(city.local.ifBlank { city.sv }) }) {
+                    Text("${i + 1}. ${city.sv}", color = Palette.Deep)
+                    if (city.local.isNotBlank() && city.local != city.sv) Text("  ${city.local}", color = Palette.Ocean, fontSize = 13.sp)
+                    if (city.pop > 0) Text("  · ${fmtPop(city.pop)}", color = Palette.Pencil, fontSize = 13.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Fact("Invånare", if (c.pop > 0) fmtPop(c.pop) + (if (c.popYear > 0) " (${c.popYear})" else "") else "–")
+        if (c.area > 0) Fact("Yta", "${Geo.formatNumber(c.area)} km²")
+        if (c.langs.isNotEmpty()) Fact("Språk", c.langs.joinToString(", ") { Geo.languageName(it) })
+        if (c.cur.isNotBlank()) Fact("Valuta", Geo.currencyName(c.cur))
+        Fact("Världsdel", if (c.region.isNotBlank() && c.region != c.cont) "${c.cont} · ${c.region}" else c.cont)
+        val ns = c.neighbors.mapNotNull { d.country(it) }
+        if (ns.isNotEmpty()) {
+            Text("GRANNLÄNDER", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                ns.forEach { n ->
+                    Text("${n.flag} ${n.sv}", Modifier.clip(RoundedCornerShape(10.dp)).background(Palette.Foam).clickable { onCountry(n.iso) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp), color = Palette.Deep, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Row(Modifier.padding(vertical = 2.dp)) {
+        Text(label, color = Palette.Pencil, fontSize = 14.sp, modifier = Modifier.width(92.dp))
+        Text(value, color = Palette.Deep, fontSize = 14.sp)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PracticePanel(
+    d: GeoData, p: GeoProgress, area: GeoArea2, members: List<GeoCountry>, homework: GeoHomework?, today: Long,
+    onStart: (List<GeoDrill>) -> Unit, onHomework: () -> Unit,
+) {
+    val now = System.currentTimeMillis()
+    val known = members.count { c -> p.review(c.iso, GeoDrill.POINT)?.let { it.step >= 2 } == true }
+    val capKnown = members.count { c -> p.review(c.iso, GeoDrill.CAPITAL)?.let { it.step >= 2 } == true }
+    val due = members.sumOf { c -> GeoDrill.entries.count { dr -> p.review(c.iso, dr)?.let { it.dueAt <= now } == true } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(area.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.Deep)
+            Text("${members.size} länder · hittar $known · huvudstäder $capKnown" + if (due > 0) " · $due att repetera" else "",
+                fontSize = 13.sp, color = Palette.Pencil)
+        }
+    }
+    if (members.isNotEmpty()) LinearProgressIndicator(
+        progress = { (known + capKnown) / (2f * members.size) },
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(6.dp).clip(CircleShape),
+        color = Palette.Kan, trackColor = Palette.DeskDark,
+    )
+    if (homework != null) {
+        val left = homework.testDay?.let { it - today }
+        val tip = when {
+            left == null -> "Öva lite varje dag – 10 minuter räcker."
+            left < 0 -> "Förhöret har varit. Bra jobbat! Repetera ibland så sitter det kvar."
+            left == 0L -> "Förhör i dag! Kör en snabb repetition."
+            left == 1L -> "Förhör i morgon – kör ett generalprov med alla övningar."
+            left <= 3 -> "Snart förhör: repetera det du är osäker på och stava huvudstäderna."
+            else -> "Lär in några nya länder om dagen och repetera de gamla."
+        }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.OsakerPaper).clickable(onClick = onHomework).padding(12.dp)) {
+            Text("📅 Läxa" + (homework.testDay?.let { " – förhör ${fmtDay(it)}" } ?: ""), fontWeight = FontWeight.SemiBold, color = Palette.Deep)
+            Text(tip, fontSize = 13.sp, color = Palette.Deep)
+            Button(onClick = {
+                val drills = if (left != null && left <= 1) GeoDrill.entries.filter { it in homework.drills || it == GeoDrill.POINT } else homework.drills
+                onStart(drills)
+            }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean), modifier = Modifier.padding(top = 6.dp)) {
+                Text(if (today in homework.doneDays) "Öva mer" else "Dagens pass")
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+    Text("ÖVA", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
+    GeoDrill.entries.forEach { dr ->
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onStart(listOf(dr)) }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(dr.icon, fontSize = 24.sp, modifier = Modifier.width(42.dp))
+            Column(Modifier.weight(1f)) {
+                Text(dr.title, fontWeight = FontWeight.Medium, color = Palette.Deep)
+                Text(dr.sub, fontSize = 12.sp, color = Palette.Pencil)
+            }
+            val n = members.count { c -> p.review(c.iso, dr)?.let { it.dueAt <= now } == true }
+            if (n > 0) Text("$n", Modifier.clip(CircleShape).background(Palette.OsakerPaper).padding(horizontal = 8.dp, vertical = 2.dp), color = Palette.Osaker, fontSize = 13.sp)
+        }
+    }
+    if (homework == null) OutlinedButton(onClick = onHomework, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Text("📅 Gör ${area.title} till veckans läxa")
+    }
+    Text("Tips: tryck på ett land för faktaruta och uttal. Nyp för att zooma, dra för att snurra.",
+        fontSize = 12.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 8.dp))
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LayerSheet(p: GeoProgress, repo: Repository, onDismiss: () -> Unit) {
+    val l = p.layers
+    fun set(f: (GeoLayerPrefs) -> GeoLayerPrefs) = repo.updateGeo { it.copy(layers = f(it.layers)) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Paper) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text("Kartlager", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            LayerRow("🏷️", "Landnamn", l.names) { v -> set { it.copy(names = v) } }
+            LayerRow("🏛️", "Huvudstäder", l.capitals) { v -> set { it.copy(capitals = v) } }
+            LayerRow("🏙️", "De tre största städerna", l.cities) { v -> set { it.copy(cities = v) } }
+            LayerRow("🚩", "Flaggor", l.flags) { v -> set { it.copy(flags = v) } }
+            LayerRow("〰️", "Floder och älvar", l.rivers) { v -> set { it.copy(rivers = v) } }
+            LayerRow("💧", "Sjöar", l.lakes) { v -> set { it.copy(lakes = v) } }
+            LayerRow("⛰️", "Berg och bergskedjor", l.mountains) { v -> set { it.copy(mountains = v) } }
+            LayerRow("🟩", "Visa hur bra jag kan länderna", l.progress) { v -> set { it.copy(progress = v) } }
+            LayerRow("🏝️", "Ta med områden som inte är självständiga länder", p.includeTerritories) { v -> repo.updateGeo { it.copy(includeTerritories = v) } }
+        }
+    }
+}
+
+@Composable
+private fun LayerRow(icon: String, title: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 22.sp, modifier = Modifier.width(40.dp))
+        Text(title, Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = onChange)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeworkDialog(area: GeoArea2, existing: GeoHomework?, onDismiss: () -> Unit, onSave: (GeoHomework) -> Unit, onDelete: () -> Unit) {
+    var testDay by remember { mutableStateOf(existing?.testDay) }
+    var drills by remember { mutableStateOf(existing?.drills?.toSet() ?: setOf(GeoDrill.POINT, GeoDrill.CAPITAL)) }
+    var picking by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Läxa: ${area.title}") },
+        text = {
+            Column {
+                Text("Förhörsdag", color = Palette.Pencil, fontSize = 13.sp)
+                OutlinedButton(onClick = { picking = true }) { Text(testDay?.let { fmtDay(it) } ?: "Välj datum") }
+                Spacer(Modifier.height(8.dp))
+                Text("Vad ska kunnas?", color = Palette.Pencil, fontSize = 13.sp)
+                GeoDrill.entries.forEach { dr ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
+                        drills = if (dr in drills) drills - dr else drills + dr
+                    }) {
+                        Checkbox(checked = dr in drills, onCheckedChange = { drills = if (it) drills + dr else drills - dr })
+                        Text(dr.title)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = drills.isNotEmpty(), onClick = {
+                onSave(GeoHomework(existing?.id ?: java.util.UUID.randomUUID().toString(), area.key, area.title, testDay,
+                    GeoDrill.entries.filter { it in drills }, doneDays = existing?.doneDays ?: emptyMap()))
+            }) { Text("Spara") }
+        },
+        dismissButton = {
+            Row {
+                if (existing != null) TextButton(onClick = onDelete) { Text("Ta bort", color = Palette.KanInte) }
+                TextButton(onClick = onDismiss) { Text("Avbryt") }
+            }
+        },
+    )
+    if (picking) {
+        val st = rememberDatePickerState(initialSelectedDateMillis = (testDay ?: (Scheduler.today() + 4)) * 86_400_000L)
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    st.selectedDateMillis?.let { testDay = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay() }
+                    picking = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text("Avbryt") } },
+        ) { DatePicker(st) }
+    }
+}
+
+/** Själva övningen: frågekort överst, kartan i mitten, svar och rättning längst ner. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DrillScreen(
+    d: GeoData, p: GeoProgress, s: Session, globe: GlobeState, area: GeoArea2, memberSet: Set<String>,
+    repo: Repository, speaker: Speaker, onClose: () -> Unit,
+) {
+    BackHandler { onClose() }
+    val item = s.current
+    if (item == null) {
+        SessionSummary(s, d, repo, onClose)
+        return
+    }
+    val c = d.country(item.iso)!!
+    // Svarsläge per fråga
+    var answered by remember(s.index) { mutableStateOf<Grade?>(null) }
+    var tries by remember(s.index) { mutableIntStateOf(0) }
+    var wrongTaps by remember(s.index) { mutableStateOf(listOf<String>()) }
+    var found by remember(s.index) { mutableStateOf(setOf<String>()) }
+    var typed by remember(s.index) { mutableStateOf("") }
+    var message by remember(s.index) { mutableStateOf("") }
+    val neighbors = remember(item) { c.neighbors.filter { d.byIso.containsKey(it) } }
+
+    fun finish(g: Grade) {
+        if (answered != null) return
+        answered = g
+        val old = p.review(item.iso, item.drill) ?: Review()
+        val next = Scheduler.grade(old, g, testDay = s.testDay)
+        repo.updateGeo { it.copy(reviews = it.reviews + ("${item.iso}:${item.drill.name}" to next)) }
+        s.results.add(item to g)
+        if (g == Grade.KAN_INTE && !item.retry) {
+            // Kommer tillbaka om några frågor
+            val at = minOf(s.index + 4, s.items.size)
+            s.items.add(at, DrillItem(item.iso, item.drill, retry = true))
+        }
+        speaker.speakTag(
+            when (item.drill) {
+                GeoDrill.CAPITAL, GeoDrill.CAPITAL_COUNTRY -> c.capital?.let { it.local.ifBlank { it.sv } } ?: c.local
+                else -> c.local.ifBlank { c.sv }
+            },
+            c.localeTag(),
+        )
+    }
+
+    fun onMapTap(iso: String?) {
+        if (answered != null || iso == null) return
+        when (item.drill) {
+            GeoDrill.POINT, GeoDrill.CAPITAL_COUNTRY, GeoDrill.FLAG -> {
+                if (iso == item.iso) { finish(if (tries == 0) Grade.KAN else Grade.OSAKER); message = "Rätt! ✓" }
+                else {
+                    tries++
+                    wrongTaps = wrongTaps + iso
+                    val name = d.country(iso)?.sv ?: ""
+                    if (tries >= 2) { finish(Grade.KAN_INTE); message = "Det där är $name. Rätt land är markerat i grönt." }
+                    else message = "Det där är $name. Försök igen!"
+                }
+            }
+            GeoDrill.NEIGHBORS -> {
+                if (iso == item.iso) return
+                if (iso in neighbors) {
+                    found = found + iso
+                    message = "✓ ${d.country(iso)?.sv}"
+                    if (found.size == neighbors.size) {
+                        finish(when (wrongTaps.size) { 0 -> Grade.KAN; 1, 2 -> Grade.OSAKER; else -> Grade.KAN_INTE })
+                        message = "Alla ${neighbors.size} grannländer hittade!"
+                    }
+                } else if (iso !in wrongTaps) {
+                    wrongTaps = wrongTaps + iso
+                    message = "${d.country(iso)?.sv} gränsar inte till ${c.sv}."
+                    if (wrongTaps.size >= 3) { finish(Grade.KAN_INTE); message = "Här är alla grannländer till ${c.sv}." }
+                }
+            }
+            else -> {}
+        }
+    }
+
+    val highlight = buildMap {
+        wrongTaps.forEach { put(it, C_WRONG) }
+        when (item.drill) {
+            GeoDrill.CAPITAL -> put(item.iso, C_TARGET)
+            GeoDrill.NEIGHBORS -> {
+                put(item.iso, C_TARGET)
+                found.forEach { put(it, C_RIGHT) }
+                if (answered != null) neighbors.forEach { if (it !in found) put(it, C_UNSURE) }
+            }
+            else -> if (answered != null) put(item.iso, if (answered == Grade.KAN_INTE) C_UNSURE else C_RIGHT)
+        }
+    }
+    val style = MapStyle(
+        layers = MapLayers(names = false, capitals = false),
+        focus = { it in memberSet || area.key == Geo.WORLD.key || it in neighbors },
+        highlight = highlight,
+        blind = answered == null,
+        marker = if (item.drill == GeoDrill.CAPITAL && answered != null) c.capital?.let { it.lat to it.lon } else null,
+    )
+
+    // Visa landet när man frågar om huvudstaden eller grannarna
+    LaunchedEffect(s.index) {
+        if (item.drill == GeoDrill.CAPITAL || item.drill == GeoDrill.NEIGHBORS) {
+            if (area.key == Geo.WORLD.key || item.drill == GeoDrill.NEIGHBORS) {
+                val span = maxOf(16.0, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * (if (item.drill == GeoDrill.NEIGHBORS) 4.0 else 3.0))
+                globe.animateTo(GeoArea2(c.iso, c.sv, c.lx, c.ly, span.coerceAtMost(90.0)) { true })
+            }
+        } else if (globe.flat < 0.5f || area.key == Geo.WORLD.key) globe.animateTo(area)
+    }
+
+    Column(Modifier.fillMaxSize().background(Palette.Desk).imePadding()) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Avsluta", tint = Palette.Deep) }
+            LinearProgressIndicator(
+                progress = { s.index / s.items.size.toFloat() },
+                modifier = Modifier.weight(1f).height(8.dp).clip(CircleShape), color = Palette.Ocean, trackColor = Palette.DeskDark,
+            )
+            Text("  ${s.index + 1}/${s.items.size}  ", color = Palette.Pencil)
+        }
+        // Frågan
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(Palette.Paper).padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(item.drill.title.uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
+            when (item.drill) {
+                GeoDrill.POINT -> Text("Var ligger ${c.sv}?", fontFamily = Hand, fontSize = 30.sp, color = Palette.Deep)
+                GeoDrill.CAPITAL -> Text("Vad heter huvudstaden i ${c.sv}?", fontFamily = Hand, fontSize = 28.sp, color = Palette.Deep)
+                GeoDrill.CAPITAL_COUNTRY -> Text("Vilket land har huvudstaden ${c.capital?.sv}?", fontFamily = Hand, fontSize = 28.sp, color = Palette.Deep)
+                GeoDrill.FLAG -> { Text(c.flag, fontSize = 64.sp); Text("Peka på landet med den här flaggan", color = Palette.Deep) }
+                GeoDrill.NEIGHBORS -> Text("Peka ut grannländerna till ${c.sv} (${found.size}/${neighbors.size})", fontFamily = Hand, fontSize = 26.sp, color = Palette.Deep)
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            GlobeMap(globe, d, style, Modifier.fillMaxSize(), onTap = ::onMapTap)
+        }
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Palette.Paper)
+                .navigationBarsPadding().heightIn(max = 340.dp).verticalScroll(rememberScrollState()).padding(16.dp)
+        ) {
+            if (item.drill == GeoDrill.CAPITAL && answered == null) {
+                fun check() {
+                    val cap = c.capital ?: return
+                    val r = AnswerCheck.check(typed, cap.sv, cap.alts + listOfNotNull(cap.local.ifBlank { null }), "swe")
+                    finish(r.grade)
+                    message = when (r.grade) {
+                        Grade.KAN -> "Rätt! ✓"
+                        Grade.OSAKER -> "Nästan – rätt stavning: ${cap.sv}"
+                        Grade.KAN_INTE -> "Rätt svar: ${cap.sv}"
+                    }
+                }
+                OutlinedTextField(
+                    value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text("Huvudstad") },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onDone = { check() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { check() }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean)) { Text("Rätta") }
+                    TextButton(onClick = { typed = ""; finish(Grade.KAN_INTE); message = "Rätt svar: ${c.capital?.sv}" }) { Text("Vet inte") }
+                }
+            } else if (answered == null) {
+                Text(message.ifBlank { "Tryck på kartan. Nyp för att zooma." }, color = if (wrongTaps.isEmpty()) Palette.Pencil else Palette.KanInte)
+                if (item.drill == GeoDrill.NEIGHBORS) TextButton(onClick = { finish(Grade.KAN_INTE); message = "Här är alla grannländer till ${c.sv}." }) { Text("Visa svaret") }
+                else TextButton(onClick = { finish(Grade.KAN_INTE); message = "Här ligger ${c.sv}." }) { Text("Vet inte") }
+            }
+            if (answered != null) {
+                val col = when (answered) { Grade.KAN -> Palette.Kan; Grade.OSAKER -> Palette.Osaker; else -> Palette.KanInte }
+                Text(message, color = col, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                if (item.drill == GeoDrill.CAPITAL && typed.isNotBlank() && answered != Grade.KAN) Text("Du skrev: $typed", color = Palette.Pencil, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                FactCard(d, c, speaker)
+                Button(
+                    onClick = { s.index++ },
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean),
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                ) { Text(if (s.index + 1 < s.items.size) "Nästa" else "Klar") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionSummary(s: Session, d: GeoData, repo: Repository, onClose: () -> Unit) {
+    LaunchedEffect(Unit) {
+        val today = Scheduler.today()
+        repo.update { a ->
+            a.copy(practiceDays = a.practiceDays + today, geo = a.geo.copy(homework = a.geo.homework.map {
+                if (it.id == s.homeworkId) it.copy(doneDays = it.doneDays + (today to "geo")) else it
+            }))
+        }
+    }
+    // Första svaret per fråga räknas
+    val last = s.results.groupBy { it.first.iso + it.first.drill }.mapValues { it.value.first().second }
+    val kan = last.values.count { it == Grade.KAN }
+    val osaker = last.values.count { it == Grade.OSAKER }
+    val inte = last.values.count { it == Grade.KAN_INTE }
+    val missed = s.results.filter { it.second != Grade.KAN }.map { it.first.iso }.distinct().mapNotNull { d.country(it) }
+    Column(
+        Modifier.fillMaxSize().background(Palette.Desk).statusBarsPadding().navigationBarsPadding().padding(20.dp).verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("🐬", fontSize = 64.sp, modifier = Modifier.padding(top = 30.dp))
+        Text("Bra jobbat!", fontFamily = Hand, fontSize = 40.sp, color = Palette.Deep)
+        Text(s.title, color = Palette.Pencil)
+        Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pile("Kan", kan, Palette.Kan, Palette.KanPaper)
+            Pile("Osäker", osaker, Palette.Osaker, Palette.OsakerPaper)
+            Pile("Kan inte", inte, Palette.KanInte, Palette.KanIntePaper)
+        }
+        if (missed.isNotEmpty()) {
+            Text("Öva extra på", Modifier.padding(top = 18.dp), color = Palette.Pencil)
+            missed.forEach { c -> Text("${c.flag} ${c.sv} – ${c.capital?.sv ?: ""}", color = Palette.Deep, modifier = Modifier.padding(2.dp)) }
+            Text("De kommer tillbaka om 10 minuter – då fastnar de bättre.", fontSize = 13.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 6.dp))
+        }
+        Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean), modifier = Modifier.padding(top = 24.dp).fillMaxWidth()) {
+            Text("Tillbaka till kartan")
+        }
+    }
+}
+
+@Composable
+private fun Pile(title: String, n: Int, ink: Color, paper: Color) {
+    Column(Modifier.clip(RoundedCornerShape(14.dp)).background(paper).padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$n", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = ink)
+        Text(title, color = ink, fontSize = 13.sp)
+    }
+}
