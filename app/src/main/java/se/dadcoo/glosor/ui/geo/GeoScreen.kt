@@ -458,15 +458,17 @@ fun FactCard(d: GeoData, c: GeoCountry, speaker: Speaker, onClose: (() -> Unit)?
         }
         if (c.capitalNote.isNotBlank()) Text("ℹ️ ${c.capitalNote}", fontSize = 13.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 4.dp))
         val langName = Geo.languageName(tag.substringBefore('-'))
+        val swedishOk = remember(asked, speaker.ready) { !tag.startsWith("sv") && speaker.voiceStatus("sv-SE") == Speaker.VoiceStatus.OK }
+        val meanwhile = if (swedishOk) ", så namnet läses med svensk röst så länge" else ""
         if (voice == Speaker.VoiceStatus.NOT_DOWNLOADED || (failed && voice != Speaker.VoiceStatus.MISSING)) {
             Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.OsakerPaper).padding(10.dp)) {
-                Text("Rösten för $langName är inte nedladdad, så namnet lästes med svensk röst.", fontSize = 13.sp, color = Palette.Deep)
+                Text("Rösten för $langName är inte nedladdad$meanwhile.", fontSize = 13.sp, color = Palette.Deep)
                 TextButton(onClick = { speaker.openVoiceDownload(ctx) }) { Text("📥 Ladda ner rösten för $langName") }
                 Text("Välj $langName i listan och tryck på nedladdning. Kom sedan tillbaka och tryck på 🔊 igen.", fontSize = 12.sp, color = Palette.Pencil)
             }
         } else if (voice == Speaker.VoiceStatus.MISSING) {
             Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.OsakerPaper).padding(10.dp)) {
-                Text("Telefonens talsyntes har ingen röst för $langName, så namnet lästes med svensk röst.", fontSize = 13.sp, color = Palette.Deep)
+                Text("Telefonens talsyntes har ingen röst för $langName$meanwhile.", fontSize = 13.sp, color = Palette.Deep)
                 Text("Tips: installera eller uppdatera Googles talsyntes (\"Speech Recognition & Synthesis\" / \"Taligenkänning och talsyntes\") och välj den som talmotor.",
                     fontSize = 12.sp, color = Palette.Pencil)
                 TextButton(onClick = { speaker.openVoiceDownload(ctx) }) { Text("Öppna inställningar för talsyntes") }
