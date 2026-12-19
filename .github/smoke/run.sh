@@ -32,15 +32,16 @@ dismiss() {
 texts() { dismiss; ui | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -40; }
 # Tryck på ett val i chip-raden; rulla raden tills det syns
 tap_chip() {
+  local name="$1"
   local y=$(ui | tr '>' '\n' | grep -F 'text="Asien' | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | sed -n '2p;4p' | tr '\n' ' ')
   set -- $y; local cy=$(( (${1:-280}+${2:-350})/2 ))
   for dir in left right; do
     for i in 1 2 3 4; do
-      if ui | grep -qF "text=\"$1"; then tap_text "$1"; return 0; fi
+      if ui | grep -qF "text=\"$name"; then tap_text "$name"; return 0; fi
       if [ $dir = left ]; then adb shell input swipe 900 $cy 250 $cy 300; else adb shell input swipe 250 $cy 900 $cy 300; fi; sleep 1
     done
   done
-  echo "HITTADE INTE CHIP: $1"; return 1
+  echo "HITTADE INTE CHIP: $name"; return 1
 }
 crashed() { adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" >/dev/null; }
 
