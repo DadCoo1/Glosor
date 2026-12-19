@@ -345,8 +345,8 @@ private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Sp
         } else if (regions.size > 1 || continentKey == "Europa") {
             ChipRow {
                 AreaChip("Alla", areaKey == continentKey, small = true) { areaKey = continentKey; selected = null }
-                regions.forEach { r -> AreaChip(r.title, areaKey == r.key, small = true) { areaKey = r.key; selected = null } }
                 if (continentKey == "Europa") AreaChip("🌊 Hav och vikar", setKey == "set:eu-seas", small = true) { areaKey = "set:eu-seas"; selected = null }
+                regions.forEach { r -> AreaChip(r.title, areaKey == r.key, small = true) { areaKey = r.key; selected = null } }
             }
         }
         // Delar av en uppsättning: Götaland/Svealand/Norrland, Mellanvästern …

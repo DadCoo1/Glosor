@@ -125,7 +125,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE
 adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; sleep 8
 tap_text "Geografi"; sleep 8
 tap_text "Europa"; sleep 5
-tap_chip "Hav och vikar"; sleep 5; shot 37-hav
+tap_text "&#127754; Hav"; sleep 5; shot 37-hav
 adb shell input tap 540 700; sleep 3; shot 38-hav-fact; texts | head -8
 tap_chip "USA"; sleep 5; shot 34-usa
 tap_text "Mellanvästern"; sleep 5; shot 35-midwest
