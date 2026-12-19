@@ -93,6 +93,18 @@ adb shell input keyevent KEYCODE_BACK; sleep 3
 swipe_up; tap_text "Gör"; sleep 2; shot 24-homework; tap_text "Spara"; sleep 2; shot 25-homework-saved
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 26-home-geo
 
+# 7b. Dra flaggorna
+tap_text "Geografi"; sleep 6
+tap_text "Dra flaggorna" || { swipe_up; tap_text "Dra flaggorna"; }; sleep 5; shot 27-drag; texts | head -5
+fb=$(ui | tr '>' '\n' | grep 'text="&#1278' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
+echo "flaggor: $fb"
+set -- $fb
+if [ -n "$1" ]; then
+  adb shell input draganddrop $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) 540 1000 1500; sleep 2; shot 28-drag-drop
+  texts | grep -E "Det där|Rätt|Släpp" | head -2
+fi
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+
 # 8. Slumpklick
 adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 -v 1500 > $OUT/monkey.txt 2>&1
 

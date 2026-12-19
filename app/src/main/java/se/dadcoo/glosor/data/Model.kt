@@ -220,6 +220,7 @@ enum class GeoDrill(val title: String, val icon: String, val sub: String) {
     CAPITAL_COUNTRY("Vems huvudstad?", "🏛️", "Peka på landet som har huvudstaden"),
     FLAG("Vilken flagga?", "🚩", "Peka på landet som flaggan tillhör"),
     NEIGHBORS("Grannländer", "🤝", "Peka ut alla grannländer"),
+    DRAG_FLAGS("Dra flaggorna", "🎯", "Dra flaggor till rätt land på kartan"),
 }
 
 @Serializable

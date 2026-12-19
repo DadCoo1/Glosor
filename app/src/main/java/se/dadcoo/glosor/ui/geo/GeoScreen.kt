@@ -62,6 +62,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -184,7 +189,8 @@ private fun buildSession(
         chosen = pairs.sortedBy { p.review(it.iso, it.drill)?.step ?: 0 }.take(max)
     }
     // Blanda så att samma land inte kommer två gånger i rad
-    val list = chosen.shuffled().toMutableList()
+    // Dra-flaggor-frågorna samlas sist så att de blir hela omgångar
+    val list = (chosen.filter { it.drill != GeoDrill.DRAG_FLAGS }.shuffled() + chosen.filter { it.drill == GeoDrill.DRAG_FLAGS }.shuffled()).toMutableList()
     return Session(homework?.title ?: area.title, list, homework?.id, homework?.testDay)
 }
 
@@ -548,6 +554,10 @@ private fun DrillScreen(
         SessionSummary(s, d, repo, onClose)
         return
     }
+    if (item.drill == GeoDrill.DRAG_FLAGS) {
+        androidx.compose.runtime.key(s.index) { DragFlagsRound(d, p, s, globe, area, memberSet, repo, speaker, onClose) }
+        return
+    }
     val c = d.country(item.iso)!!
     // Svarsläge per fråga
     var answered by remember(s.index) { mutableStateOf<Grade?>(null) }
@@ -666,6 +676,7 @@ private fun DrillScreen(
                 GeoDrill.CAPITAL_COUNTRY -> Text("Vilket land har huvudstaden ${c.capital?.sv}?", fontFamily = Hand, fontSize = 28.sp, color = Palette.Deep)
                 GeoDrill.FLAG -> { Text(c.flag, fontSize = 64.sp); Text("Peka på landet med den här flaggan", color = Palette.Deep) }
                 GeoDrill.NEIGHBORS -> Text("Peka ut grannländerna till ${c.sv} (${found.size}/${neighbors.size})", fontFamily = Hand, fontSize = 26.sp, color = Palette.Deep)
+                GeoDrill.DRAG_FLAGS -> {}
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -761,5 +772,152 @@ private fun Pile(title: String, n: Int, ink: Color, paper: Color) {
     Column(Modifier.clip(RoundedCornerShape(14.dp)).background(paper).padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("$n", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = ink)
         Text(title, color = ink, fontSize = 13.sp)
+    }
+}
+
+/**
+ * Dra flaggorna: upp till sex flaggor ligger i en bricka under kartan. Dra varje flagga till sitt land.
+ * Rätt -> flaggan fastnar på landet. Fel -> flaggan studsar tillbaka och landet blinkar rosa.
+ * Två fel på samma flagga -> rätt land visas. Betyg per land: rätt direkt = Kan, efter ett fel = Osäker, annars Kan inte.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DragFlagsRound(
+    d: GeoData, p: GeoProgress, s: Session, globe: GlobeState, area: GeoArea2, memberSet: Set<String>,
+    repo: Repository, speaker: Speaker, onClose: () -> Unit,
+) {
+    val batch = remember(s.index) {
+        s.items.drop(s.index).takeWhile { it.drill == GeoDrill.DRAG_FLAGS }.take(6)
+    }
+    val countries = remember(batch) { batch.mapNotNull { d.country(it.iso) } }
+    val mistakes = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val placed = remember { mutableStateListOf<String>() }
+    val revealed = remember { mutableStateListOf<String>() }
+    var flash by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf("Dra flaggorna till rätt land. Nyp för att zooma.") }
+    // Dragning: vilken flagga och var fingret är (i skärmens koordinater)
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragPos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var mapOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val done = placed.size + revealed.size == countries.size
+    // Flaggan visas en bit ovanför fingret så att man ser var den hamnar
+    val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    val halfFlagPx = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
+
+    fun grade(c: GeoCountry, g: Grade) {
+        val old = p.review(c.iso, GeoDrill.DRAG_FLAGS) ?: Review()
+        val next = Scheduler.grade(old, g, testDay = s.testDay)
+        repo.updateGeo { it.copy(reviews = it.reviews + ("${c.iso}:${GeoDrill.DRAG_FLAGS.name}" to next)) }
+        s.results.add(DrillItem(c.iso, GeoDrill.DRAG_FLAGS) to g)
+    }
+
+    fun drop(c: GeoCountry, rootPos: androidx.compose.ui.geometry.Offset) {
+        val local = rootPos - mapOrigin
+        if (local.x < 0 || local.y < 0 || local.x > globe.width || local.y > globe.height) return
+        val hit = globe.hit?.invoke(local) ?: run { message = "Släpp flaggan på ett land."; return }
+        if (hit == c.iso) {
+            placed.add(c.iso)
+            grade(c, when (mistakes[c.iso] ?: 0) { 0 -> Grade.KAN; 1 -> Grade.OSAKER; else -> Grade.KAN_INTE })
+            message = "Rätt! ${c.flag} ${c.sv}"
+            speaker.speakTag(c.local.ifBlank { c.sv }, c.localeTag())
+        } else {
+            val n = (mistakes[c.iso] ?: 0) + 1
+            mistakes[c.iso] = n
+            flash = hit
+            val name = d.country(hit)?.sv ?: ""
+            if (n >= 2) {
+                revealed.add(c.iso)
+                grade(c, Grade.KAN_INTE)
+                message = "Det där är $name. ${c.flag} hör till ${c.sv} – markerat i gult."
+            } else message = "Det där är $name. Försök igen!"
+        }
+    }
+
+    LaunchedEffect(flash) { if (flash != null) { delay(900); flash = null } }
+    LaunchedEffect(Unit) { if (area.key != Geo.WORLD.key || globe.flat < 0.5f) globe.animateTo(area) }
+
+    val style = MapStyle(
+        layers = MapLayers(names = false, capitals = false),
+        focus = { it in memberSet || area.key == Geo.WORLD.key },
+        highlight = buildMap {
+            placed.forEach { put(it, C_RIGHT) }
+            revealed.forEach { put(it, C_UNSURE) }
+            flash?.let { put(it, C_WRONG) }
+        },
+        blind = true,
+        flagsOn = (placed + revealed).toSet(),
+    )
+
+    Box(Modifier.fillMaxSize().background(Palette.Desk).onGloballyPositioned { rootOrigin = it.positionInRoot() }) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Avsluta", tint = Palette.Deep) }
+                LinearProgressIndicator(
+                    progress = { (s.index + placed.size + revealed.size) / s.items.size.toFloat() },
+                    modifier = Modifier.weight(1f).height(8.dp).clip(CircleShape), color = Palette.Ocean, trackColor = Palette.DeskDark,
+                )
+                Text("  ${placed.size + revealed.size}/${countries.size}  ", color = Palette.Pencil)
+            }
+            Text("Dra flaggorna till rätt land", fontFamily = Hand, fontSize = 28.sp, color = Palette.Deep,
+                modifier = Modifier.padding(horizontal = 16.dp))
+            Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { mapOrigin = it.positionInRoot() }) {
+                GlobeMap(globe, d, style, Modifier.fillMaxSize())
+            }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Palette.Paper)
+                    .navigationBarsPadding().padding(16.dp)
+            ) {
+                Text(message, color = if (flash != null) Palette.KanInte else Palette.Deep, fontSize = 15.sp)
+                Spacer(Modifier.height(10.dp))
+                if (!done) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        countries.filter { it.iso !in placed && it.iso !in revealed }.forEach { c ->
+                            var origin by remember(c.iso) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+                            val isDragged = dragging == c.iso
+                            Box(
+                                Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))
+                                    .background(if (isDragged) Palette.Foam else Palette.Desk)
+                                    .onGloballyPositioned { origin = it.positionInRoot() }
+                                    .pointerInput(c.iso) {
+                                        detectDragGestures(
+                                            onDragStart = { o -> dragging = c.iso; dragPos = origin + o },
+                                            onDrag = { change, amount -> change.consume(); dragPos += amount },
+                                            onDragEnd = { drop(c, dragPos - androidx.compose.ui.geometry.Offset(0f, liftPx)); dragging = null },
+                                            onDragCancel = { dragging = null },
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) { if (!isDragged) Text(c.flag, fontSize = 38.sp) }
+                        }
+                    }
+                    Text("Tips: håll fingret på flaggan och dra den till landet.", fontSize = 12.sp, color = Palette.Pencil,
+                        modifier = Modifier.padding(top = 8.dp))
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        countries.forEach { c ->
+                            val ok = c.iso in placed && (mistakes[c.iso] ?: 0) == 0
+                            Text("${c.flag} ${c.sv}", Modifier.clip(RoundedCornerShape(10.dp))
+                                .background(if (ok) Palette.KanPaper else if (c.iso in placed) Palette.OsakerPaper else Palette.KanIntePaper)
+                                .clickable { speaker.speakTag(c.local.ifBlank { c.sv }, c.localeTag()) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp), color = Palette.Deep)
+                        }
+                    }
+                    Button(
+                        onClick = { s.index += batch.size },
+                        colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean),
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    ) { Text(if (s.index + batch.size < s.items.size) "Nästa omgång" else "Klar") }
+                }
+            }
+        }
+        // Flaggan som följer fingret
+        dragging?.let { iso ->
+            val c = d.country(iso) ?: return@let
+            val pos = dragPos - rootOrigin
+            Box(Modifier.offset {
+                androidx.compose.ui.unit.IntOffset((pos.x - halfFlagPx).toInt(), (pos.y - liftPx - halfFlagPx).toInt())
+            }.size(56.dp), contentAlignment = Alignment.Center) { Text(c.flag, fontSize = 44.sp) }
+        }
     }
 }

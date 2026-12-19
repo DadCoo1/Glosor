@@ -56,6 +56,8 @@ data class MapStyle(
     val blind: Boolean = false,
     /** Markera en stad (t.ex. huvudstaden man frågar om) */
     val marker: Pair<Double, Double>? = null,
+    /** Flaggor som ska ritas på sina länder (t.ex. rätt placerade i dra-flaggor-övningen) */
+    val flagsOn: Set<String> = emptySet(),
     /** Hela världen i fokus (då visas huvudstäder först när man zoomar in) */
     val focusAll: Boolean = false,
 )
@@ -73,6 +75,8 @@ class GlobeState {
     var flat by mutableStateOf(0f)
     var width = 1f
     var height = 1f
+    /** Vilket land ligger under en punkt i kartans koordinater (sätts av kartan) */
+    var hit: ((Offset) -> String?)? = null
     private var job: Job? = null
 
     fun stop() { job?.cancel() }
@@ -183,6 +187,7 @@ fun GlobeMap(
     // Skärmrutor per land från senaste ritningen, för träff-test
     val boxes = remember { Array(data.countries.size) { FloatArray(4) } }
     val visible = remember { BooleanArray(data.countries.size) }
+    state.hit = { pos -> hitTest(data, boxes, visible, pos, 14f * density) }
 
     Canvas(
         modifier
@@ -423,6 +428,14 @@ fun GlobeMap(
                     val sz = (if (bw > 160 * density) 14f else if (bw > 70 * density) 12f else 10f) * density
                     label(c.sv, Offset(p.x, p.y + sz * 0.35f), sz)
                 }
+            }
+
+            // Placerade flaggor
+            for (iso in style.flagsOn) {
+                val c = data.country(iso) ?: continue
+                val p = project(c.lx, c.ly) ?: continue
+                paints.emoji.textSize = 26f * density
+                nc.drawText(c.flag, p.x, p.y + 9 * density, paints.emoji)
             }
 
             // Markör (t.ex. huvudstaden man frågar om)
