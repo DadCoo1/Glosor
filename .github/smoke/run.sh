@@ -101,6 +101,8 @@ tap_text "Peka ut landet"; sleep 5; shot 20-drill; texts | head -6
 adb shell input tap 540 1100; sleep 2; shot 21-drill-tap; texts | grep -E "Det där|Rätt" | head -2
 tap_text "Vet inte"; sleep 2; shot 22-drill-answer
 tap_text "Nästa"; sleep 3
+echo "== Fråga 2 =="; adb shell input tap 540 1100; sleep 2; shot 22b-drill-2; texts | grep -E "Var ligger|Det där|Rätt" | head -2
+adb shell input tap 300 1300; sleep 2; texts | grep -E "Det där|Rätt|Här ligger" | head -2
 adb shell input keyevent KEYCODE_BACK; sleep 3
 tap_text "Skriv huvudstaden"; sleep 4; texts | grep -E "huvudstaden i" | head -1
 adb shell input text "Paris"; sleep 1; tap_text "Rätta"; sleep 2; shot 23-capital; texts | grep -E "Rätt|Nästan" | head -2

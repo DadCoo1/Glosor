@@ -668,6 +668,18 @@ private fun DrillScreen(
         androidx.compose.runtime.key(s.index) { DragFlagsRound(d, p, s, globe, area, memberSet, repo, speaker, onClose) }
         return
     }
+    // Varje fråga får en egen komposition: då kan inga tryck- eller knappfunktioner från förra frågan leva kvar
+    val view = remember { mutableStateOf("") }
+    androidx.compose.runtime.key(s.index) { DrillQuestion(d, p, s, item, globe, area, memberSet, overlay, view, repo, speaker, onClose) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DrillQuestion(
+    d: GeoData, p: GeoProgress, s: Session, item: DrillItem, globe: GlobeState, area: GeoArea2, memberSet: Set<String>,
+    overlay: MapUnits?, viewState: androidx.compose.runtime.MutableState<String>,
+    repo: Repository, speaker: Speaker, onClose: () -> Unit,
+) {
     val c = d.unit(item.iso)!!
     // Svarsläge per fråga
     var answered by remember(s.index) { mutableStateOf<Grade?>(null) }
@@ -753,7 +765,7 @@ private fun DrillScreen(
     )
 
     // Kartans utsnitt: landet vid huvudstads- och grannfrågor, annars området. Efter svaret zoomas små länder fram.
-    var view by remember { mutableStateOf("") }
+    var view by viewState
     LaunchedEffect(s.index, answered) {
         fun around(factor: Double, min: Double) = GeoArea2("${c.iso}/$factor", c.sv, c.lx, c.ly,
             maxOf(min, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * factor).coerceAtMost(90.0),
