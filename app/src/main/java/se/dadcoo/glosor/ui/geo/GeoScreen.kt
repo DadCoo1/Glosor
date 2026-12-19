@@ -424,15 +424,20 @@ private fun fmtDay(day: Long): String =
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FactCard(d: GeoData, c: GeoCountry, speaker: Speaker, onClose: (() -> Unit)? = null, onCountry: (String) -> Unit = {}) {
-    var noVoice by remember(c.iso) { mutableStateOf(false) }
-    fun say(text: String) { if (!speaker.speakTag(text, c.localeTag())) noVoice = true }
+    val ctx = LocalContext.current
+    val tag = c.localeTag()
+    var asked by remember(c.iso) { mutableIntStateOf(0) }
+    // Kollas om varje gång man trycker på 🔊 (rösten kan ha laddats ner sedan sist)
+    val voice = remember(c.iso, asked, speaker.ready) { speaker.voiceStatus(tag) }
+    val failed = speaker.failedTag == tag
+    fun say(text: String, fallback: String = text) { speaker.speakTag(text, tag, fallbackText = fallback); asked++ }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(c.flag, fontSize = 40.sp)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(c.sv, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.Deep)
                 if (c.local.isNotBlank() && c.local != c.sv)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { say(c.local) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { say(c.local, c.sv) }) {
                         Text(c.local, color = Palette.Ocean, fontSize = 16.sp)
                         Text("  🔊", fontSize = 16.sp)
                     }
@@ -447,18 +452,31 @@ fun FactCard(d: GeoData, c: GeoCountry, speaker: Speaker, onClose: (() -> Unit)?
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("🏛️ ${cap.sv}", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = Palette.Deep)
                 if (cap.local.isNotBlank() && cap.local != cap.sv) Text("  (${cap.local})", color = Palette.Ocean)
-                Text("  🔊", modifier = Modifier.clickable { say(cap.local.ifBlank { cap.sv }) }.padding(4.dp))
+                Text("  🔊", modifier = Modifier.clickable { say(cap.local.ifBlank { cap.sv }, cap.sv) }.padding(4.dp))
             }
             if (cap.pop > 0) Text("${fmtPop(cap.pop)} invånare", fontSize = 13.sp, color = Palette.Pencil)
         }
         if (c.capitalNote.isNotBlank()) Text("ℹ️ ${c.capitalNote}", fontSize = 13.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 4.dp))
-        if (noVoice) Text("Telefonen saknar röst för ${Geo.languageName(c.localeTag().substringBefore('-'))}. Den kan laddas ner under Inställningar → Text till tal.",
-            fontSize = 12.sp, color = Palette.KanInte, modifier = Modifier.padding(top = 4.dp))
+        val langName = Geo.languageName(tag.substringBefore('-'))
+        if (voice == Speaker.VoiceStatus.NOT_DOWNLOADED || (failed && voice != Speaker.VoiceStatus.MISSING)) {
+            Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.OsakerPaper).padding(10.dp)) {
+                Text("Rösten för $langName är inte nedladdad, så namnet lästes med svensk röst.", fontSize = 13.sp, color = Palette.Deep)
+                TextButton(onClick = { speaker.openVoiceDownload(ctx) }) { Text("📥 Ladda ner rösten för $langName") }
+                Text("Välj $langName i listan och tryck på nedladdning. Kom sedan tillbaka och tryck på 🔊 igen.", fontSize = 12.sp, color = Palette.Pencil)
+            }
+        } else if (voice == Speaker.VoiceStatus.MISSING) {
+            Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.OsakerPaper).padding(10.dp)) {
+                Text("Telefonens talsyntes har ingen röst för $langName, så namnet lästes med svensk röst.", fontSize = 13.sp, color = Palette.Deep)
+                Text("Tips: installera eller uppdatera Googles talsyntes (\"Speech Recognition & Synthesis\" / \"Taligenkänning och talsyntes\") och välj den som talmotor.",
+                    fontSize = 12.sp, color = Palette.Pencil)
+                TextButton(onClick = { speaker.openVoiceDownload(ctx) }) { Text("Öppna inställningar för talsyntes") }
+            }
+        }
         if (c.cities.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Text("STÖRSTA STÄDERNA", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
             c.cities.forEachIndexed { i, city ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { say(city.local.ifBlank { city.sv }) }) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { say(city.local.ifBlank { city.sv }, city.sv) }) {
                     Text("${i + 1}. ${city.sv}", color = Palette.Deep)
                     if (city.local.isNotBlank() && city.local != city.sv) Text("  ${city.local}", color = Palette.Ocean, fontSize = 13.sp)
                     if (city.pop > 0) Text("  · ${fmtPop(city.pop)}", color = Palette.Pencil, fontSize = 13.sp)
@@ -706,12 +724,11 @@ private fun DrillQuestion(
             val at = minOf(s.index + 4, s.items.size)
             s.items.add(at, DrillItem(item.iso, item.drill, retry = true))
         }
+        val capitalAsked = item.drill == GeoDrill.CAPITAL || item.drill == GeoDrill.CAPITAL_COUNTRY
         speaker.speakTag(
-            when (item.drill) {
-                GeoDrill.CAPITAL, GeoDrill.CAPITAL_COUNTRY -> c.capital?.let { it.local.ifBlank { it.sv } } ?: c.local
-                else -> c.local.ifBlank { c.sv }
-            },
+            if (capitalAsked) c.capital?.let { it.local.ifBlank { it.sv } } ?: c.local else c.local.ifBlank { c.sv },
             c.localeTag(),
+            fallbackText = if (capitalAsked) c.capital?.sv ?: c.sv else c.sv,
         )
     }
 
@@ -953,7 +970,7 @@ private fun DragFlagsRound(
             placed.add(c.iso)
             grade(c, when (mistakes[c.iso] ?: 0) { 0 -> Grade.KAN; 1 -> Grade.OSAKER; else -> Grade.KAN_INTE })
             message = "Rätt! ${c.flag} ${c.sv}"
-            speaker.speakTag(c.local.ifBlank { c.sv }, c.localeTag())
+            speaker.speakTag(c.local.ifBlank { c.sv }, c.localeTag(), fallbackText = c.sv)
         } else {
             val n = (mistakes[c.iso] ?: 0) + 1
             mistakes[c.iso] = n
@@ -1033,7 +1050,7 @@ private fun DragFlagsRound(
                             val ok = c.iso in placed && (mistakes[c.iso] ?: 0) == 0
                             Text("${c.flag} ${c.sv}", Modifier.clip(RoundedCornerShape(10.dp))
                                 .background(if (ok) Palette.KanPaper else if (c.iso in placed) Palette.OsakerPaper else Palette.KanIntePaper)
-                                .clickable { speaker.speakTag(c.local.ifBlank { c.sv }, c.localeTag()) }
+                                .clickable { speaker.speakTag(c.local.ifBlank { c.sv }, c.localeTag(), fallbackText = c.sv) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp), color = Palette.Deep)
                         }
                     }
