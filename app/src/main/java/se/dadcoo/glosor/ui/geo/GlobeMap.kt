@@ -88,7 +88,7 @@ class GlobeState {
 
     private fun zoomFor(area: GeoArea2): Float {
         if (area.spanDeg >= 300) return 1f
-        val base = min(width, height) * 0.46f
+        val base = min(width, height) * 0.43f
         val spanRad = Math.toRadians(area.spanDeg).toFloat()
         val needed = width * 0.92f / (spanRad * cos(Math.toRadians(area.lat)).toFloat().coerceAtLeast(0.35f))
         return (needed / base).coerceIn(1f, 40f)
@@ -146,7 +146,7 @@ class GlobeState {
         flat = if (f < 1f) min(flat, g) else max(flat, g)
     }
 
-    fun radius() = min(width, height) * 0.46f * zoom
+    fun radius() = min(width, height) * 0.43f * zoom
 }
 
 private class Paints(density: Float) {
@@ -417,7 +417,7 @@ fun GlobeMap(
             }
 
             // Mikrostater syns som ringar så att de går att hitta och trycka på
-            for ((ci, c) in top.units.withIndex()) {
+            if (!style.focusAll || state.zoom > 1.6f) for ((ci, c) in top.units.withIndex()) {
                 if (!topVisible[ci]) continue
                 val b = topBoxes[ci]
                 if (b[2] - b[0] < 7 * density && b[3] - b[1] < 7 * density && style.focus(c.iso)) {

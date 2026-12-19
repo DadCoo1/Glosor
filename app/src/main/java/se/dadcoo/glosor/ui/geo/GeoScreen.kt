@@ -738,6 +738,7 @@ private fun DrillScreen(
     val style = MapStyle(
         layers = MapLayers(names = false, capitals = false),
         focus = { it in memberSet || area.key == Geo.WORLD.key || it in neighbors },
+        focusAll = area.key == Geo.WORLD.key,
         highlight = highlight,
         blind = answered == null,
         marker = if (item.drill == GeoDrill.CAPITAL && answered != null) c.capital?.let { it.lat to it.lon } else null,
@@ -944,6 +945,7 @@ private fun DragFlagsRound(
     val style = MapStyle(
         layers = MapLayers(names = false, capitals = false),
         focus = { it in memberSet || area.key == Geo.WORLD.key },
+        focusAll = area.key == Geo.WORLD.key,
         highlight = buildMap {
             placed.forEach { put(it, C_RIGHT) }
             revealed.forEach { put(it, C_UNSURE) }

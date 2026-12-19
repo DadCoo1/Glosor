@@ -107,17 +107,17 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE
 
 # 7c. Landskap, län, delstater, provinser och hav
 tap_text "Geografi"; sleep 6
-tap_text "&#127480;&#127466; Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
+adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127480;&#127466; Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
 adb shell input tap 600 900; sleep 3; shot 31-landskap-fact; texts | head -12
 tap_text "Län"; sleep 5; shot 32-lan
 tap_text "Peka ut"; sleep 5; shot 33-lan-drill; texts | grep -E "Var ligger" | head -1
 adb shell input tap 540 1000; sleep 2; texts | grep -E "Det där|Rätt" | head -1
 adb shell input keyevent KEYCODE_BACK; sleep 3
 tap_text "Skriv"; sleep 4; texts | grep -E "Vad heter" | head -1; adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "&#127482;&#127480; USA"; sleep 5; shot 34-usa
+adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127482;&#127480; USA"; sleep 5; shot 34-usa
 tap_text "Mellanvästern"; sleep 5; shot 35-midwest
-tap_text "&#127464;&#127462; Kanada"; sleep 5; shot 36-kanada
-tap_text "Europa"; sleep 4; tap_text "&#127754; Hav"; sleep 5; shot 37-hav
+adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127464;&#127462; Kanada"; sleep 5; shot 36-kanada
+adb shell input swipe 80 315 1000 315 400; sleep 1; tap_text "Europa"; sleep 4; adb shell input swipe 1000 420 80 420 400; sleep 1; tap_text "&#127754; Hav"; sleep 5; shot 37-hav
 adb shell input tap 540 800; sleep 3; shot 38-hav-fact; texts | head -8
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
