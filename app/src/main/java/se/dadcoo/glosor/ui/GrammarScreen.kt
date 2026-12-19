@@ -311,7 +311,8 @@ private fun GrammarTable(rows: List<List<String>>) {
 @Composable
 private fun QuizScreen(t: GTopic, onClose: () -> Unit, onScore: (Int) -> Unit) {
     data class Shuffled(val q: GQuestion, val options: List<Pair<String, Boolean>>)
-    val questions = remember(t.id) {
+    var round by remember { mutableIntStateOf(0) }
+    val questions = remember(t.id, round) {
         t.quiz.shuffled().map { q -> Shuffled(q, q.o.mapIndexed { i, o -> o to (i == q.a) }.shuffled()) }
     }
     var index by remember { mutableIntStateOf(0) }
@@ -345,7 +346,7 @@ private fun QuizScreen(t: GTopic, onClose: () -> Unit, onScore: (Int) -> Unit) {
                 }
                 Spacer(Modifier.height(20.dp))
                 BigButton("Klar") { onClose() }
-                TextButton(onClick = { index = 0; chosen = null; correct = 0; done = false }) { Text("Gör testet igen") }
+                TextButton(onClick = { round++; index = 0; chosen = null; correct = 0; done = false }) { Text("Gör testet igen") }
             }
             return@Column
         }

@@ -525,6 +525,7 @@ fun GlobeMap(
 
 /** Vilket område trycktes det på? Små områden (mikrostater) prövas först, sedan polygoner i skärmkoordinater. */
 private fun hitTest(u: MapUnits, boxes: Array<FloatArray>, visible: BooleanArray, pos: Offset, slop: Float): String? {
+    // Närmaste lilla område (mikrostat, ö) – de är för små för att träffa exakt
     var best: String? = null; var bestD = Float.MAX_VALUE
     for ((ci, b) in boxes.withIndex()) {
         if (!visible[ci]) continue
@@ -532,16 +533,19 @@ private fun hitTest(u: MapUnits, boxes: Array<FloatArray>, visible: BooleanArray
         if (bw > slop * 1.5f || bh > slop * 1.5f) continue
         val mx = (b[0] + b[2]) / 2; val my = (b[1] + b[3]) / 2
         val d = hypot(mx - pos.x, my - pos.y)
-        if (d < slop * 1.6f && d < bestD) { bestD = d; best = u.units[ci].iso }
+        if (d < bestD) { bestD = d; best = u.units[ci].iso }
     }
-    if (best != null) return best
+    // Precis på pricken: det lilla området vinner
+    if (best != null && bestD < slop * 0.7f) return best
+    // Annars det område fingret faktiskt är i
     for ((ci, rings) in u.shapes.withIndex()) {
         if (!visible[ci]) continue
         val b = boxes[ci]
         if (pos.x < b[0] || pos.x > b[2] || pos.y < b[1] || pos.y > b[3]) continue
         for (ring in rings) if (inside(ring, pos.x, pos.y)) return u.units[ci].iso
     }
-    return null
+    // I havet nära ett litet område: det lilla området
+    return if (best != null && bestD < slop * 1.6f) best else null
 }
 
 private fun inside(r: GeoRing, x: Float, y: Float): Boolean {

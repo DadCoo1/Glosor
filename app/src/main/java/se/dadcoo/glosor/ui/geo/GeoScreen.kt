@@ -245,6 +245,8 @@ private fun buildSession(
             when (dr) {
                 GeoDrill.CAPITAL, GeoDrill.CAPITAL_COUNTRY -> c.capital != null
                 GeoDrill.NEIGHBORS -> c.neighbors.any { d.unit(it) != null }
+                // Kosovo saknar en riktig flagg-emoji (visas som bokstäverna XK)
+                GeoDrill.FLAG, GeoDrill.DRAG_FLAGS -> c.hasFlagEmoji
                 else -> true
             }
         }.map { DrillItem(it.iso, dr) }
@@ -283,7 +285,9 @@ private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Sp
     val members = remember(areaKey, p.includeTerritories) { d.members(area, p.includeTerritories) }
     val memberSet = remember(members) { members.map { it.iso }.toSet() }
 
-    LaunchedEffect(areaKey) {
+    // Körs också när man kommer tillbaka från en övning, så att kartan visar området igen
+    LaunchedEffect(areaKey, session == null) {
+        if (session != null) return@LaunchedEffect
         while (globe.width <= 1f) delay(16)
         if (areaKey == Geo.WORLD.key && globe.flat == 0f && globe.zoom == 1f) {
             // Jorden snurrar sakta när man kommer in
@@ -713,6 +717,8 @@ private fun DrillQuestion(
 
     fun onMapTap(iso: String?) {
         if (answered != null || iso == null) return
+        // Landskap, län, delstater och hav: tryck på grannländer (t.ex. Norge) räknas inte som fel
+        if (c.isUnit && d.subsetOfUnit(iso) == null) { message = "Peka på ${if (c.noun == "hav") "ett hav eller en vik" else "ett ${c.noun}"} på kartan."; return }
         when (item.drill) {
             GeoDrill.POINT, GeoDrill.CAPITAL_COUNTRY, GeoDrill.FLAG -> {
                 if (iso == item.iso) { finish(if (tries == 0) Grade.KAN else Grade.OSAKER); message = "Rätt! ✓" }
@@ -720,7 +726,7 @@ private fun DrillQuestion(
                     tries++
                     wrongTaps = wrongTaps + iso
                     val name = d.unit(iso)?.sv ?: ""
-                    if (tries >= 2) { finish(Grade.KAN_INTE); message = "Det där är $name. Rätt land är markerat i grönt." }
+                    if (tries >= 2) { finish(Grade.KAN_INTE); message = "Det där är $name. Rätt svar är markerat i grönt." }
                     else message = "Det där är $name. Försök igen!"
                 }
             }
@@ -752,7 +758,7 @@ private fun DrillQuestion(
                 found.forEach { put(it, C_RIGHT) }
                 if (answered != null) neighbors.forEach { if (it !in found) put(it, C_UNSURE) }
             }
-            else -> if (answered != null) put(item.iso, if (answered == Grade.KAN_INTE) C_UNSURE else C_RIGHT)
+            else -> if (answered != null) put(item.iso, C_RIGHT)
         }
     }
     val style = MapStyle(
@@ -814,6 +820,7 @@ private fun DrillQuestion(
         ) {
             if (item.drill == GeoDrill.CAPITAL && answered == null) {
                 fun check() {
+                    if (typed.isBlank()) return
                     val cap = c.capital ?: return
                     val r = AnswerCheck.check(typed, cap.sv, cap.alts + listOfNotNull(cap.local.ifBlank { null }), "swe")
                     finish(r.grade)
@@ -824,13 +831,13 @@ private fun DrillQuestion(
                     }
                 }
                 OutlinedTextField(
-                    value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text("Huvudstad") },
+                    value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text(c.capLabel.ifBlank { "Huvudstad" }) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                     keyboardActions = KeyboardActions(onDone = { check() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { check() }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean)) { Text("Rätta") }
+                    Button(onClick = { check() }, enabled = typed.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean)) { Text("Rätta") }
                     TextButton(onClick = { typed = ""; finish(Grade.KAN_INTE); message = "Rätt svar: ${c.capital?.sv}" }) { Text("Vet inte") }
                 }
             } else if (answered == null) {
@@ -885,7 +892,7 @@ private fun SessionSummary(s: Session, d: GeoData, repo: Repository, onClose: ()
         if (missed.isNotEmpty()) {
             Text("Öva extra på", Modifier.padding(top = 18.dp), color = Palette.Pencil)
             missed.forEach { c -> Text("${c.flag} ${c.sv} – ${c.capital?.sv ?: ""}", color = Palette.Deep, modifier = Modifier.padding(2.dp)) }
-            Text("De kommer tillbaka om 10 minuter – då fastnar de bättre.", fontSize = 13.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 6.dp))
+            Text("De du inte kunde kommer tillbaka om 10 minuter – då fastnar de bättre.", fontSize = 13.sp, color = Palette.Pencil, modifier = Modifier.padding(top = 6.dp))
         }
         Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean), modifier = Modifier.padding(top = 24.dp).fillMaxWidth()) {
             Text("Tillbaka till kartan")

@@ -29,6 +29,9 @@ import kotlin.math.sin
 ) {
     val isUnit get() = noun.isNotBlank()
 
+    /** Har landet en flagg-emoji som telefonen kan visa? (Kosovo, XK, är ingen officiell flagg-emoji) */
+    val hasFlagEmoji get() = icon.isBlank() && iso.length == 2 && iso.all { it in 'A'..'Z' } && iso != "XK"
+
     /** Flaggan som emoji (regionala indikatorbokstäver). */
     val flag: String get() =
         if (icon.isNotBlank()) icon
