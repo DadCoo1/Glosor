@@ -1,4 +1,4 @@
-# Glosor
+# Delfinplugg
 
 Android-app för veckans glosläxa. Fungerar helt utan nätverk – appen saknar internetbehörighet.
 
@@ -38,7 +38,7 @@ Med stavningsläget på (listsidan eller Inställningar) skriver man svaret på 
 - Kolumner känns igen automatiskt; allt kan rättas innan listan sparas.
 
 ## Ladda ner
-Senaste versionen: **https://github.com/DadCoo1/Glosor/releases/latest/download/Glosor.apk** (kräver inloggning så länge repot är privat).
+Senaste versionen: **https://github.com/DadCoo1/Glosor/releases/latest/download/Delfinplugg.apk**.
 Alla versioner: https://github.com/DadCoo1/Glosor/releases
 
 ## Bygga

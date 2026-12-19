@@ -138,7 +138,7 @@ fun HomeScreen(
                         contentScale = ContentScale.FillBounds)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 14.dp)) {
                         Image(painterResource(R.drawable.dolphin), null, Modifier.size(96.dp, 53.dp))
-                        Text("Glosor", fontFamily = Hand, fontSize = 44.sp, color = Palette.Deep, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                        Text("Delfinplugg", fontFamily = Hand, fontSize = 40.sp, color = Palette.Deep, modifier = Modifier.weight(1f).padding(start = 4.dp))
                         if (st > 0) Text("🌊 $st", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ocean,
                             modifier = Modifier.padding(end = 4.dp))
                         IconButton(onClick = onLookup) { Icon(Icons.Filled.Search, "Slå upp", tint = Palette.Deep) }

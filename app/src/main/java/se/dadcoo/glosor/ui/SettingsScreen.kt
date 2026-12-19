@@ -183,7 +183,7 @@ fun SettingsScreen(speaker: se.dadcoo.glosor.audio.Speaker, onBack: () -> Unit) 
                 }
             }
 
-            Text("Glosor fungerar helt utan nätverk – appen saknar internetbehörighet. Textigenkänning sker med Tesseract direkt på telefonen. Förklaringar och synonymer kommer från WordNet 3.0 (Princeton University). Svensk–engelsk ordbok: Folkets lexikon (KTH, CC BY-SA 2.5). Franska: WOLF/Open Multilingual Wordnet och Lefff. Allt är inbyggt i appen.",
+            Text("Delfinplugg fungerar helt utan nätverk – appen saknar internetbehörighet. Textigenkänning sker med Tesseract direkt på telefonen. Förklaringar och synonymer kommer från WordNet 3.0 (Princeton University). Svensk–engelsk ordbok: Folkets lexikon (KTH, CC BY-SA 2.5). Franska: WOLF/Open Multilingual Wordnet och Lefff. Allt är inbyggt i appen.",
                 fontSize = 12.sp, color = Palette.Pencil)
             Spacer(Modifier.height(30.dp))
         }

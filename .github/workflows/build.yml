@@ -48,15 +48,17 @@ jobs:
           $BT/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E "SHA-256|DN"
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk Glosor-${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk Delfinplugg-${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk Delfinplugg.apk
+          # Gamla länkar till Glosor.apk fortsätter att fungera
           cp app/build/outputs/apk/release/app-release.apk Glosor.apk
       - name: Release notes
         if: env.HAS_KEY == 'true'
         run: |
           {
-            echo "**Ladda ner:** Glosor.apk nedan (samma fil som Glosor-${{ github.run_number }}.apk)."
+            echo "**Ladda ner:** Delfinplugg.apk nedan (samma fil som Delfinplugg-${{ github.run_number }}.apk)."
             echo
-            echo "Senaste versionen finns alltid på: https://github.com/${{ github.repository }}/releases/latest/download/Glosor.apk"
+            echo "Senaste versionen finns alltid på: https://github.com/${{ github.repository }}/releases/latest/download/Delfinplugg.apk"
             echo
             echo "### Ändringar"
             git log -1 --pretty=format:'- %s%n%n%b' | grep -v -E '^(Co-Authored-By|Claude-Session):'
@@ -66,13 +68,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Glosor 1.0.${{ github.run_number }}
+          name: Delfinplugg 1.0.${{ github.run_number }}
           body_path: notes.md
           make_latest: true
           files: |
+            Delfinplugg.apk
+            Delfinplugg-${{ github.run_number }}.apk
             Glosor.apk
-            Glosor-${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Glosor-APK-${{ github.run_number }}
-          path: Glosor-*.apk
+          name: Delfinplugg-APK-${{ github.run_number }}
+          path: Delfinplugg-*.apk

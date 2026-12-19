@@ -20,7 +20,7 @@ object CrashLog {
                 e.printStackTrace(PrintWriter(sw))
                 val version = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName } catch (_: Exception) { "?" }
                 file(app).writeText(
-                    "Glosor $version · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · " +
+                    "Delfinplugg $version · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · " +
                         "${Build.MANUFACTURER} ${Build.MODEL} · ${LocalDateTime.now()}\nTråd: ${thread.name}\n\n" +
                         sw.toString().take(12_000)
                 )
