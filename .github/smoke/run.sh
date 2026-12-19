@@ -94,6 +94,7 @@ swipe_up; tap_text "Gör"; sleep 2; shot 24-homework; tap_text "Spara"; sleep 2;
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 26-home-geo
 
 # 7b. Dra flaggorna
+adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; sleep 8
 tap_text "Geografi"; sleep 6
 tap_text "Dra flaggorna" || { swipe_up; tap_text "Dra flaggorna"; }; sleep 5; shot 27-drag; texts | head -5
 fb=$(ui | tr '>' '\n' | grep -E 'text="&#127[4-9][0-9]{2};&#127' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
@@ -106,6 +107,7 @@ fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # 7c. Landskap, län, delstater, provinser och hav
+adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; sleep 8
 tap_text "Geografi"; sleep 6
 adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127480;&#127466; Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
 adb shell input tap 600 900; sleep 3; shot 31-landskap-fact; texts | head -12
