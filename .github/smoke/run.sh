@@ -30,6 +30,18 @@ dismiss() {
   fi
 }
 texts() { dismiss; ui | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -40; }
+# Tryck på ett val i chip-raden; rulla raden tills det syns
+tap_chip() {
+  local y=$(ui | tr '>' '\n' | grep -F 'text="Asien' | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | sed -n '2p;4p' | tr '\n' ' ')
+  set -- $y; local cy=$(( (${1:-280}+${2:-350})/2 ))
+  for dir in left right; do
+    for i in 1 2 3 4; do
+      if ui | grep -qF "text=\"$1"; then tap_text "$1"; return 0; fi
+      if [ $dir = left ]; then adb shell input swipe 900 $cy 250 $cy 300; else adb shell input swipe 250 $cy 900 $cy 300; fi; sleep 1
+    done
+  done
+  echo "HITTADE INTE CHIP: $1"; return 1
+}
 crashed() { adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" >/dev/null; }
 
 # 1. Första start, utan data
@@ -109,17 +121,17 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE
 # 7c. Landskap, län, delstater, provinser och hav
 adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; sleep 8
 tap_text "Geografi"; sleep 6
-adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127480;&#127466; Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
+tap_chip "&#127480;&#127466; Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
 adb shell input tap 600 900; sleep 3; shot 31-landskap-fact; texts | head -12
 tap_text "Län"; sleep 5; shot 32-lan
 tap_text "Peka ut"; sleep 5; shot 33-lan-drill; texts | grep -E "Var ligger" | head -1
 adb shell input tap 540 1000; sleep 2; texts | grep -E "Det där|Rätt" | head -1
 adb shell input keyevent KEYCODE_BACK; sleep 3
 tap_text "Skriv"; sleep 4; texts | grep -E "Vad heter" | head -1; adb shell input keyevent KEYCODE_BACK; sleep 3
-adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127482;&#127480; USA"; sleep 5; shot 34-usa
+tap_chip "&#127482;&#127480; USA"; sleep 5; shot 34-usa
 tap_text "Mellanvästern"; sleep 5; shot 35-midwest
-adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127464;&#127462; Kanada"; sleep 5; shot 36-kanada
-adb shell input swipe 80 315 1000 315 400; sleep 1; adb shell input swipe 80 315 1000 315 400; sleep 1; tap_text "Europa"; sleep 4; adb shell input swipe 1000 420 80 420 400; sleep 1; tap_text "&#127754; Hav"; sleep 5; shot 37-hav
+tap_chip "&#127464;&#127462; Kanada"; sleep 5; shot 36-kanada
+tap_chip "Europa"; sleep 4; tap_text "&#127754; Hav" || { adb shell input swipe 900 420 200 420 300; sleep 1; tap_text "&#127754; Hav"; }; sleep 5; shot 37-hav
 adb shell input tap 540 800; sleep 3; shot 38-hav-fact; texts | head -8
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
