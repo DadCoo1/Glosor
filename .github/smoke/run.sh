@@ -121,9 +121,15 @@ if [ -n "$1" ]; then
 fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 
-# 7c. Landskap, län, delstater, provinser och hav
+# 7c. Hav, delstater, provinser, landskap och län
 adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; sleep 8
-tap_text "Geografi"; sleep 6
+tap_text "Geografi"; sleep 8
+tap_text "Europa"; sleep 5
+tap_chip "Hav och vikar"; sleep 5; shot 37-hav
+adb shell input tap 540 700; sleep 3; shot 38-hav-fact; texts | head -8
+tap_chip "USA"; sleep 5; shot 34-usa
+tap_text "Mellanvästern"; sleep 5; shot 35-midwest
+tap_chip "Kanada"; sleep 5; shot 36-kanada
 tap_chip "Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
 adb shell input tap 600 900; sleep 3; shot 31-landskap-fact; texts | head -12
 tap_text "Län"; sleep 5; shot 32-lan
@@ -131,12 +137,6 @@ tap_text "Peka ut"; sleep 5; shot 33-lan-drill; texts | grep -E "Var ligger" | h
 adb shell input tap 540 1000; sleep 2; texts | grep -E "Det där|Rätt" | head -1
 adb shell input keyevent KEYCODE_BACK; sleep 3
 tap_text "Skriv"; sleep 4; texts | grep -E "Vad heter" | head -1; adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_chip "USA"; sleep 5; shot 34-usa
-tap_text "Mellanvästern"; sleep 5; shot 35-midwest
-tap_chip "Kanada"; sleep 5; shot 36-kanada
-tap_chip "Europa"; sleep 4; tap_text "&#127754; Hav" || { adb shell input swipe 900 420 200 420 300; sleep 1; tap_text "&#127754; Hav"; }; sleep 5; shot 37-hav
-adb shell input tap 540 800; sleep 3; shot 38-hav-fact; texts | head -8
-adb shell input keyevent KEYCODE_BACK; sleep 2
 adb logcat -d | grep "Geodata laddad"
 
 # 8. Slumpklick

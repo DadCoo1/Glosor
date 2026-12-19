@@ -436,7 +436,7 @@ fun GlobeMap(
             }
 
             if (!style.blind) {
-                if (layers.mountains) {
+                if (layers.mountains && state.zoom > 1.8f) {
                     paints.small.color = 0xFF6D4C41.toInt()
                     for ((area, _) in data.rangeRings) project(area.lx, area.ly)?.let { label(area.name, it, 10f * density, paints.small, paints.smallHalo) }
                     for (pk in data.features.peaks) project(pk.lon, pk.lat)?.let {
@@ -487,7 +487,7 @@ fun GlobeMap(
                 val p = project(c.lx, c.ly) ?: continue
                 val b = topBoxes[ci]
                 val bw = b[2] - b[0]
-                if (layers.flags && overlay == null) {
+                if (layers.flags && overlay == null && (bw > 22 * density || state.zoom > 3f)) {
                     paints.emoji.textSize = (if (bw > 60 * density) 22f else 15f) * density
                     nc.drawText(c.flag, p.x, p.y - (if (layers.names && !style.blind) 10 * density else -6 * density), paints.emoji)
                 }
