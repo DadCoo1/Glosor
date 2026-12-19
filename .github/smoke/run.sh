@@ -37,7 +37,8 @@ tap_chip() {
   set -- $y; local cy=$(( (${1:-280}+${2:-350})/2 ))
   for dir in left right; do
     for i in 1 2 3 4; do
-      if ui | grep -qF "text=\"$name"; then tap_text "$name"; return 0; fi
+      local b=$(ui | tr '>' '\n' | grep -F "$name\" " | grep 'text=' | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
+      if [ -n "$b" ]; then set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 2; return 0; fi
       if [ $dir = left ]; then adb shell input swipe 900 $cy 250 $cy 300; else adb shell input swipe 250 $cy 900 $cy 300; fi; sleep 1
     done
   done
@@ -122,16 +123,16 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE
 # 7c. Landskap, län, delstater, provinser och hav
 adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; sleep 8
 tap_text "Geografi"; sleep 6
-tap_chip "&#127480;&#127466; Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
+tap_chip "Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
 adb shell input tap 600 900; sleep 3; shot 31-landskap-fact; texts | head -12
 tap_text "Län"; sleep 5; shot 32-lan
 tap_text "Peka ut"; sleep 5; shot 33-lan-drill; texts | grep -E "Var ligger" | head -1
 adb shell input tap 540 1000; sleep 2; texts | grep -E "Det där|Rätt" | head -1
 adb shell input keyevent KEYCODE_BACK; sleep 3
 tap_text "Skriv"; sleep 4; texts | grep -E "Vad heter" | head -1; adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_chip "&#127482;&#127480; USA"; sleep 5; shot 34-usa
+tap_chip "USA"; sleep 5; shot 34-usa
 tap_text "Mellanvästern"; sleep 5; shot 35-midwest
-tap_chip "&#127464;&#127462; Kanada"; sleep 5; shot 36-kanada
+tap_chip "Kanada"; sleep 5; shot 36-kanada
 tap_chip "Europa"; sleep 4; tap_text "&#127754; Hav" || { adb shell input swipe 900 420 200 420 300; sleep 1; tap_text "&#127754; Hav"; }; sleep 5; shot 37-hav
 adb shell input tap 540 800; sleep 3; shot 38-hav-fact; texts | head -8
 adb shell input keyevent KEYCODE_BACK; sleep 2
