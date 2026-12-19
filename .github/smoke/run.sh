@@ -33,6 +33,7 @@ texts() { dismiss; ui | grep -o 'text="[^"]*"' | grep -v 'text=""' | head -40; }
 # Tryck på ett val i chip-raden; rulla raden tills det syns
 tap_chip() {
   local name="$1"
+  for i in 1 2 3 4 5 6 7 8 9 10; do ui | grep -qF 'text="Asien' && break; sleep 2; done
   local y=$(ui | tr '>' '\n' | grep -F 'text="Asien' | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | sed -n '2p;4p' | tr '\n' ' ')
   set -- $y; local cy=$(( (${1:-280}+${2:-350})/2 ))
   for dir in left right; do
@@ -136,6 +137,7 @@ tap_chip "Kanada"; sleep 5; shot 36-kanada
 tap_chip "Europa"; sleep 4; tap_text "&#127754; Hav" || { adb shell input swipe 900 420 200 420 300; sleep 1; tap_text "&#127754; Hav"; }; sleep 5; shot 37-hav
 adb shell input tap 540 800; sleep 3; shot 38-hav-fact; texts | head -8
 adb shell input keyevent KEYCODE_BACK; sleep 2
+adb logcat -d | grep "Geodata laddad"
 
 # 8. Slumpklick
 adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 -v 1500 > $OUT/monkey.txt 2>&1

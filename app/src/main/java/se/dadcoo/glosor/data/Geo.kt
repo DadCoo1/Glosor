@@ -143,6 +143,7 @@ object Geo {
 
     fun load(ctx: Context): GeoData = data ?: synchronized(this) {
         data ?: run {
+            val t0 = System.currentTimeMillis()
             val countries = json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(GeoCountry.serializer()),
                 ctx.assets.open("geo/countries.json").bufferedReader().use { it.readText() })
             val buf = ByteBuffer.wrap(ctx.assets.open("geo/shapes.bin").use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN)
@@ -166,7 +167,7 @@ object Geo {
                 features.ranges.map { it to it.rings.map { r -> GeoRing.of(r) } },
                 colors,
                 subsets,
-            ).also { data = it }
+            ).also { data = it; android.util.Log.i("Glosor", "Geodata laddad på ${System.currentTimeMillis() - t0} ms") }
         }
     }
 
