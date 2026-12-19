@@ -34,6 +34,7 @@ import se.dadcoo.glosor.data.GeoData
 import se.dadcoo.glosor.data.GeoRing
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -131,7 +132,7 @@ class GlobeState {
         stop()
         val r = radius()
         val c = cos(Math.toRadians(lat)).toFloat().coerceAtLeast(0.2f)
-        lon -= Math.toDegrees((dx / r / (1 - flat + flat * c)).toDouble())
+        lon -= Math.toDegrees((dx / r / c).toDouble())
         lat = (lat + Math.toDegrees((dy / r).toDouble())).coerceIn(-80.0, 80.0)
         while (lon > 180) lon -= 360
         while (lon < -180) lon += 360
@@ -165,6 +166,10 @@ private class Paints(density: Float) {
     val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     val dotRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFFFFFFFF.toInt(); strokeWidth = 1.5f * density }
     val emoji = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    val space = Paint(Paint.ANTI_ALIAS_FLAG)
+    val star = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    val shade = Paint(Paint.ANTI_ALIAS_FLAG)
 }
 
 // Pastellfärger för länderna (grannländer får olika färg) och nedtonad färg utanför fokus
@@ -190,6 +195,17 @@ fun GlobeMap(
 ) {
     val density = LocalDensity.current.density
     val paints = remember { Paints(density) }
+    // Stjärnor: x, y (0..1), storlek (dp), ljusstyrka – svaga, så att globen är i fokus
+    val stars = remember {
+        val rnd = java.util.Random(7)
+        FloatArray(180 * 4) { i ->
+            when (i % 4) {
+                0, 1 -> rnd.nextFloat()
+                2 -> 0.5f + rnd.nextFloat() * rnd.nextFloat() * 1.3f
+                else -> 0.15f + rnd.nextFloat() * rnd.nextFloat() * 0.55f
+            }
+        }
+    }
     val path = remember { Path() }
     val tap by androidx.compose.runtime.rememberUpdatedState(onTap)
     // Skärmrutor per land från senaste ritningen, för träff-test
@@ -228,41 +244,42 @@ fun GlobeMap(
         val r = state.radius()
         val cx = size.width / 2; val cy = size.height / 2
 
+        // Glob -> karta: projektionen r = sin(k·d)/k (d = vinkelavstånd från mitten).
+        // k = 1 är en ortografisk glob, k -> 0 en platt (azimutal) karta. Globen "vecklas ut" utan veck eller hopp.
+        val k = (1f - t).coerceIn(0f, 1f)
+        val dMax = if (k <= 0.5f) PI.toFloat() else (PI / (2 * k)).toFloat()
+        val rH = when {
+            k < 1e-4f -> PI.toFloat()
+            k <= 0.5f -> sin(k * PI.toFloat()) / k
+            else -> 1f / k
+        }
+        /** Skalfaktor från ortografiska koordinater (xo, yo) till den utvecklade kartan. NaN = baksidan. */
+        fun warp(sind: Float, cosc: Float): Float {
+            val d = atan2(sind, cosc)
+            val rr = if (d > dMax) return Float.NaN else if (k < 1e-4f) d else sin(k * d) / k
+            return if (sind < 1e-6f) 1f else rr / sind
+        }
+
         fun projectRing(ring: GeoRing): Boolean {
             // Returnerar true om något av ringen syns
             var any = false
-            var prevDl = 0f
             for (i in 0 until ring.size) {
-                var dl = ring.lon[i] - lon0
+                val dl = ring.lon[i] - lon0
                 val cdl = cos(dl); val sdl = sin(dl)
                 val cl = ring.cosLat[i]; val sl = ring.sinLat[i]
-                var xo = cl * sdl
-                var yo = cosLat0 * sl - sinLat0 * cl * cdl
+                val xo = cl * sdl
+                val yo = cosLat0 * sl - sinLat0 * cl * cdl
                 val cosc = sinLat0 * sl + cosLat0 * cl * cdl
-                if (cosc < 0f) {
+                val sind = hypot(xo, yo)
+                var f = warp(sind, cosc)
+                if (f.isNaN()) {
                     // Baksidan av globen: lägg punkten på horisonten
-                    val len = hypot(xo, yo).coerceAtLeast(1e-6f)
-                    xo /= len; yo /= len
+                    f = if (sind < 1e-6f) 0f else rH / sind
                 } else any = true
-                var x = xo; var y = yo
-                if (t > 0f) {
-                    // Platt karta: obruten longitud längs ringen (ingen hoppa runt datumlinjen)
-                    while (dl > PI) dl -= (2 * PI).toFloat()
-                    while (dl < -PI) dl += (2 * PI).toFloat()
-                    if (i > 0) {
-                        while (dl - prevDl > PI) dl -= (2 * PI).toFloat()
-                        while (dl - prevDl < -PI) dl += (2 * PI).toFloat()
-                    }
-                    prevDl = dl
-                    val xf = dl * cosLat0
-                    val yf = ring.lat[i] - lat0
-                    x = xo * (1 - t) + xf * t
-                    y = yo * (1 - t) + yf * t
-                }
-                ring.sx[i] = cx + x * r
-                ring.sy[i] = cy - y * r
+                ring.sx[i] = cx + xo * f * r
+                ring.sy[i] = cy - yo * f * r
             }
-            return any || t >= 0.5f
+            return any
         }
 
         fun ringPath(p: Path, ring: GeoRing, close: Boolean) {
@@ -272,32 +289,45 @@ fun GlobeMap(
         }
 
         fun project(lonDeg: Double, latDeg: Double): Offset? {
-            var dl = Math.toRadians(lonDeg).toFloat() - lon0
+            val dl = Math.toRadians(lonDeg).toFloat() - lon0
             val la = Math.toRadians(latDeg).toFloat()
             val sl = sin(la); val cl = cos(la)
             val cdl = cos(dl); val sdl = sin(dl)
             val cosc = sinLat0 * sl + cosLat0 * cl * cdl
-            if (cosc < 0f && t < 0.5f) return null
-            var x = cl * sdl
-            var y = cosLat0 * sl - sinLat0 * cl * cdl
-            if (t > 0f) {
-                while (dl > PI) dl -= (2 * PI).toFloat()
-                while (dl < -PI) dl += (2 * PI).toFloat()
-                x = x * (1 - t) + dl * cosLat0 * t
-                y = y * (1 - t) + (la - lat0) * t
-            }
-            return Offset(cx + x * r, cy - y * r)
+            val xo = cl * sdl
+            val yo = cosLat0 * sl - sinLat0 * cl * cdl
+            val f = warp(hypot(xo, yo), cosc)
+            if (f.isNaN()) return null
+            return Offset(cx + xo * f * r, cy - yo * f * r)
         }
 
         drawIntoCanvas { canvas ->
             val nc = canvas.nativeCanvas
-            // Hav: rund glob som växer till hela vyn när kartan plattas ut
-            val globeR = r * (1 + t * 40)
-            if (t < 0.3f) {
-                paints.ocean.shader = RadialGradient(cx - r * 0.3f, cy - r * 0.35f, max(r * 1.4f, 1f),
-                    intArrayOf(0xFFD6EFFC.toInt(), 0xFF9FD0F1.toInt(), 0xFF6FAAD8.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
-            } else { paints.ocean.shader = null; paints.ocean.color = OCEAN }
-            if (t < 0.98f) nc.drawCircle(cx, cy, globeR, paints.ocean) else nc.drawColor(OCEAN)
+            val globeR = r * rH
+            val space = (1f - t * 1.4f).coerceIn(0f, 1f)
+            // Rymden bakom globen: svagt mörk med stjärnor (tonar bort när kartan plattas ut)
+            if (space > 0f) {
+                paints.space.shader = android.graphics.LinearGradient(0f, 0f, 0f, size.height,
+                    0xFF1D2B47.toInt(), 0xFF111A2C.toInt(), Shader.TileMode.CLAMP)
+                paints.space.alpha = (space * 255).toInt()
+                nc.drawRect(0f, 0f, size.width, size.height, paints.space)
+                for (i in stars.indices step 4) {
+                    val sx = stars[i] * size.width; val sy = stars[i + 1] * size.height
+                    if (hypot(sx - cx, sy - cy) < globeR) continue
+                    paints.star.alpha = (stars[i + 3] * space * 255).toInt()
+                    nc.drawCircle(sx, sy, stars[i + 2] * density, paints.star)
+                }
+                // Atmosfär: ett tunt ljust sken runt globen
+                paints.glow.shader = RadialGradient(cx, cy, globeR * 1.10f,
+                    intArrayOf(0x00A8DCFF, 0x00A8DCFF, 0x99A8DCFF.toInt(), 0x33A8DCFF, 0x00A8DCFF),
+                    floatArrayOf(0f, 0.86f, 0.905f, 0.95f, 1f), Shader.TileMode.CLAMP)
+                paints.glow.alpha = (space * 255).toInt()
+                nc.drawCircle(cx, cy, globeR * 1.10f, paints.glow)
+            } else nc.drawColor(OCEAN)
+            // Hav: ljusare där solen lyser, mörkare mot kanten
+            paints.ocean.shader = RadialGradient(cx - globeR * 0.3f, cy - globeR * 0.35f, max(globeR * 1.4f, 1f),
+                intArrayOf(0xFFD6EFFC.toInt(), 0xFF9FD0F1.toInt(), 0xFF6FAAD8.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            nc.drawCircle(cx, cy, globeR, paints.ocean)
 
             // Gradnät på globen
             if (t < 0.6f) {
@@ -357,6 +387,15 @@ fun GlobeMap(
             if (overlay != null) drawUnits(overlay, oBoxes, oVisible) { ci, id ->
                 style.highlight[id] ?: if (!style.focus(id)) (if (overlay.water) WATER_DIM else LAND_DIM)
                     else (if (overlay.water) WATER else LAND)[overlay.colorIndex[ci].coerceIn(0, 4)]
+            }
+
+            // Skuggning: globen blir rund – mörkare mot kanten och ett svagt ljus uppe till vänster
+            if (space > 0f) {
+                paints.shade.shader = RadialGradient(cx - globeR * 0.28f, cy - globeR * 0.32f, globeR * 1.38f,
+                    intArrayOf(0x22FFFFFF, 0x00FFFFFF, 0x00000000, 0x2A0A2540, 0x660A1E36),
+                    floatArrayOf(0f, 0.3f, 0.58f, 0.82f, 1f), Shader.TileMode.CLAMP)
+                paints.shade.alpha = (space * 255).toInt()
+                nc.drawCircle(cx, cy, globeR, paints.shade)
             }
 
             val layers = style.layers
@@ -478,7 +517,7 @@ fun GlobeMap(
                 }
             }
 
-            if (t < 0.98f) nc.drawCircle(cx, cy, globeR, paints.rim)
+            if (space > 0f) { paints.rim.alpha = (space * 0x55).toInt(); nc.drawCircle(cx, cy, globeR, paints.rim) }
         }
     }
 }
