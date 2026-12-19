@@ -119,7 +119,7 @@ tap_text "Skriv"; sleep 4; texts | grep -E "Vad heter" | head -1; adb shell inpu
 adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127482;&#127480; USA"; sleep 5; shot 34-usa
 tap_text "Mellanvästern"; sleep 5; shot 35-midwest
 adb shell input swipe 1000 315 80 315 400; sleep 1; tap_text "&#127464;&#127462; Kanada"; sleep 5; shot 36-kanada
-adb shell input swipe 80 315 1000 315 400; sleep 1; tap_text "Europa"; sleep 4; adb shell input swipe 1000 420 80 420 400; sleep 1; tap_text "&#127754; Hav"; sleep 5; shot 37-hav
+adb shell input swipe 80 315 1000 315 400; sleep 1; adb shell input swipe 80 315 1000 315 400; sleep 1; tap_text "Europa"; sleep 4; adb shell input swipe 1000 420 80 420 400; sleep 1; tap_text "&#127754; Hav"; sleep 5; shot 37-hav
 adb shell input tap 540 800; sleep 3; shot 38-hav-fact; texts | head -8
 adb shell input keyevent KEYCODE_BACK; sleep 2
 

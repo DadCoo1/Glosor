@@ -91,6 +91,7 @@ class GlobeState {
         val base = min(width, height) * 0.43f
         val spanRad = Math.toRadians(area.spanDeg).toFloat()
         val needed = width * 0.92f / (spanRad * cos(Math.toRadians(area.lat)).toFloat().coerceAtLeast(0.35f))
+            .let { if (area.latSpan > 0) min(it, height * 0.86f / Math.toRadians(area.latSpan).toFloat()) else it }
         return (needed / base).coerceIn(1f, 40f)
     }
 

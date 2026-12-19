@@ -85,7 +85,7 @@ class SubSet(val info: SubSetJson, val units: List<GeoCountry>, val shapes: List
 }
 
 /** Ett val på kartan: hela världen, en världsdel eller en region. */
-data class GeoArea2(val key: String, val title: String, val lon: Double, val lat: Double, val spanDeg: Double, val members: (GeoCountry) -> Boolean)
+data class GeoArea2(val key: String, val title: String, val lon: Double, val lat: Double, val spanDeg: Double, val latSpan: Double = 0.0, val members: (GeoCountry) -> Boolean)
 
 class GeoData(
     val countries: List<GeoCountry>,
@@ -115,15 +115,16 @@ class GeoData(
             val lons = cs.map { it.lx }; val lats = cs.map { it.ly }
             val span = maxOf(14.0, (lons.maxOrNull() ?: 0.0) - (lons.minOrNull() ?: 0.0) + 10, ((lats.maxOrNull() ?: 0.0) - (lats.minOrNull() ?: 0.0) + 8) * 1.4)
             return GeoArea2("$cont/$region", region, ((lons.minOrNull() ?: 0.0) + (lons.maxOrNull() ?: 0.0)) / 2,
-                ((lats.minOrNull() ?: 0.0) + (lats.maxOrNull() ?: 0.0)) / 2, span) { it.cont == cont && it.region == region }
+                ((lats.minOrNull() ?: 0.0) + (lats.maxOrNull() ?: 0.0)) / 2, span,
+                ((lats.maxOrNull() ?: 0.0) - (lats.minOrNull() ?: 0.0)) + 8) { it.cont == cont && it.region == region }
         }
         val conts = listOf(
-            GeoArea2("Europa", "Europa", 15.0, 53.0, 58.0) { it.cont == "Europa" },
-            GeoArea2("Asien", "Asien", 90.0, 32.0, 110.0) { it.cont == "Asien" },
-            GeoArea2("Afrika", "Afrika", 18.0, 2.0, 78.0) { it.cont == "Afrika" },
-            GeoArea2("Nordamerika", "Nordamerika", -92.0, 38.0, 105.0) { it.cont == "Nordamerika" },
-            GeoArea2("Sydamerika", "Sydamerika", -60.0, -22.0, 62.0) { it.cont == "Sydamerika" },
-            GeoArea2("Oceanien", "Oceanien", 155.0, -18.0, 85.0) { it.cont == "Oceanien" },
+            GeoArea2("Europa", "Europa", 15.0, 53.0, 58.0, 38.0) { it.cont == "Europa" },
+            GeoArea2("Asien", "Asien", 90.0, 32.0, 110.0, 70.0) { it.cont == "Asien" },
+            GeoArea2("Afrika", "Afrika", 18.0, 2.0, 78.0, 74.0) { it.cont == "Afrika" },
+            GeoArea2("Nordamerika", "Nordamerika", -92.0, 38.0, 105.0, 68.0) { it.cont == "Nordamerika" },
+            GeoArea2("Sydamerika", "Sydamerika", -60.0, -22.0, 62.0, 62.0) { it.cont == "Sydamerika" },
+            GeoArea2("Oceanien", "Oceanien", 155.0, -18.0, 85.0, 50.0) { it.cont == "Oceanien" },
         )
         val europeOrder = listOf("Norden", "Baltikum", "Brittiska öarna", "Västeuropa", "Centraleuropa", "Sydeuropa", "Balkan", "Östeuropa")
         return conts.map { c ->

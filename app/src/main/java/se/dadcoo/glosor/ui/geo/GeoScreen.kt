@@ -114,11 +114,17 @@ fun GeoData.area(key: String): GeoArea2 {
     if (key.startsWith("set:")) {
         val set = subsetFor(key) ?: return Geo.WORLD
         val region = key.substringAfter('/', "").ifBlank { null }
-        if (region == null) return GeoArea2(key, set.info.title, set.info.lon, set.info.lat, set.info.span) { it.iso in set.ids }
+        if (region == null) {
+            if (!key.startsWith("set:se-")) return GeoArea2(key, set.info.title, set.info.lon, set.info.lat, set.info.span) { it.iso in set.ids }
+            val lats = set.units.map { it.ly }; val lons = set.units.map { it.lx }
+            return GeoArea2(key, set.info.title, (lons.min() + lons.max()) / 2, (lats.min() + lats.max()) / 2,
+                (lons.max() - lons.min()) + 6, (lats.max() - lats.min()) + 3.5) { it.iso in set.ids }
+        }
         val us = set.units.filter { it.region == region }
         val lons = us.map { it.lx }; val lats = us.map { it.ly }
-        val span = maxOf(6.0, (lons.max() - lons.min()) + 6, ((lats.max() - lats.min()) + 4) * 1.4)
-        return GeoArea2(key, "${set.info.short}: $region", (lons.min() + lons.max()) / 2, (lats.min() + lats.max()) / 2, span) {
+        val span = maxOf(6.0, (lons.max() - lons.min()) + 6)
+        return GeoArea2(key, "${set.info.short}: $region", (lons.min() + lons.max()) / 2, (lats.min() + lats.max()) / 2, span,
+            (lats.max() - lats.min()) + 3.5) {
             it.iso in set.ids && it.region == region
         }
     }
@@ -162,6 +168,15 @@ private fun plural(c: GeoCountry?, n: Int) = when (c?.noun) {
     "provins" -> "$n provinser och territorier"
     "hav" -> "$n hav, vikar och sund"
     else -> "$n ${c.noun}"
+}
+
+private fun drillTitle(dr: GeoDrill, sample: GeoCountry?) = when {
+    sample?.isUnit != true -> dr.title
+    dr == GeoDrill.POINT -> "Peka ut ${definite(sample)}"
+    dr == GeoDrill.CAPITAL -> "Skriv ${capWord(sample)}"
+    dr == GeoDrill.CAPITAL_COUNTRY -> "Vems ${sample.capLabel.lowercase()}?"
+    dr == GeoDrill.NEIGHBORS -> "Grannar"
+    else -> dr.title
 }
 
 /** "landskapet", "länet", "delstaten", "provinsen", "havet", "landet" */
@@ -525,14 +540,7 @@ private fun PracticePanel(
     Text("ÖVA", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
     drills.forEach { dr ->
         val sample = members.firstOrNull()
-        val title = when {
-            sample?.isUnit != true -> dr.title
-            dr == GeoDrill.POINT -> "Peka ut ${definite(sample)}"
-            dr == GeoDrill.CAPITAL -> "Skriv ${capWord(sample)}"
-            dr == GeoDrill.CAPITAL_COUNTRY -> "Vems ${sample.capLabel.lowercase()}?"
-            dr == GeoDrill.NEIGHBORS -> "Grannar"
-            else -> dr.title
-        }
+        val title = drillTitle(dr, sample)
         val sub = if (sample?.isUnit == true) when (dr) {
             GeoDrill.POINT -> "Hitta det på blindkartan"
             GeoDrill.CAPITAL -> "Stava ${capWord(sample)}"
@@ -748,7 +756,8 @@ private fun DrillScreen(
     var view by remember { mutableStateOf("") }
     LaunchedEffect(s.index, answered) {
         fun around(factor: Double, min: Double) = GeoArea2("${c.iso}/$factor", c.sv, c.lx, c.ly,
-            maxOf(min, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * factor).coerceAtMost(90.0)) { true }
+            maxOf(min, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * factor).coerceAtMost(90.0),
+            maxOf(min, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * factor).coerceAtMost(90.0) * 0.7) { true }
         val target = when {
             item.drill == GeoDrill.NEIGHBORS -> around(4.0, if (c.isUnit) 6.0 else 16.0)
             item.drill == GeoDrill.CAPITAL -> around(3.0, if (c.isUnit) 5.0 else 10.0)
@@ -772,7 +781,7 @@ private fun DrillScreen(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(Palette.Paper).padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(item.drill.title.uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
+            Text(drillTitle(item.drill, c).uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
             when (item.drill) {
                 GeoDrill.POINT -> Text("Var ligger ${c.sv}?", fontFamily = Hand, fontSize = 30.sp, color = Palette.Deep)
                 GeoDrill.CAPITAL -> Text("Vad heter ${capWord(c)} i ${c.sv}?", fontFamily = Hand, fontSize = 28.sp, color = Palette.Deep)
