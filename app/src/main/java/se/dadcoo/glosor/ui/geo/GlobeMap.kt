@@ -29,6 +29,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import se.dadcoo.glosor.data.GeoArea2
+import se.dadcoo.glosor.data.GeoCountry
 import se.dadcoo.glosor.data.GeoData
 import se.dadcoo.glosor.data.GeoRing
 import kotlin.math.PI
@@ -38,6 +39,9 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+
+/** En uppsättning områden att rita och peka på (länder, landskap, delstater, hav …). */
+class MapUnits(val units: List<GeoCountry>, val shapes: List<List<GeoRing>>, val colorIndex: IntArray, val water: Boolean = false)
 
 /** Kartlager som kan slås på och av. */
 data class MapLayers(
@@ -166,6 +170,9 @@ private class Paints(density: Float) {
 // Pastellfärger för länderna (grannländer får olika färg) och nedtonad färg utanför fokus
 private val LAND = intArrayOf(0xFFF6E7B4.toInt(), 0xFFCDE8C4.toInt(), 0xFFF7CFAE.toInt(), 0xFFD9CDEB.toInt(), 0xFFF9D7E1.toInt())
 private const val OCEAN = 0xFF9FD0F1.toInt()
+private const val LAND_DIM2 = 0xFFEDEFE8.toInt()
+private const val WATER_DIM = 0xFFB5DCF3.toInt()
+private val WATER = intArrayOf(0xFF5DA9DD.toInt(), 0xFF7BBCE6.toInt(), 0xFF4E9AD3.toInt(), 0xFF8CC8EE.toInt(), 0xFF6AB2E2.toInt())
 private const val LAND_DIM = 0xFFE4E9E4.toInt()
 
 /**
@@ -178,6 +185,7 @@ fun GlobeMap(
     data: GeoData,
     style: MapStyle,
     modifier: Modifier = Modifier,
+    overlay: MapUnits? = null,
     onTap: (String?) -> Unit = {},
 ) {
     val density = LocalDensity.current.density
@@ -185,9 +193,19 @@ fun GlobeMap(
     val path = remember { Path() }
     val tap by androidx.compose.runtime.rememberUpdatedState(onTap)
     // Skärmrutor per land från senaste ritningen, för träff-test
+    val base = remember(data) { MapUnits(data.countries, data.shapes, data.colorIndex) }
     val boxes = remember { Array(data.countries.size) { FloatArray(4) } }
     val visible = remember { BooleanArray(data.countries.size) }
-    state.hit = { pos -> hitTest(data, boxes, visible, pos, 14f * density) }
+    val oBoxes = remember(overlay) { Array(overlay?.units?.size ?: 0) { FloatArray(4) } }
+    val oVisible = remember(overlay) { BooleanArray(overlay?.units?.size ?: 0) }
+    // Det man pekar på: delområdena om sådana visas, annars länderna
+    val top = overlay ?: base
+    val topBoxes = if (overlay != null) oBoxes else boxes
+    val topVisible = if (overlay != null) oVisible else visible
+    state.hit = { pos ->
+        (if (overlay != null) hitTest(overlay, oBoxes, oVisible, pos, 14f * density) else null)
+            ?: hitTest(base, boxes, visible, pos, 14f * density)
+    }
 
     Canvas(
         modifier
@@ -199,7 +217,7 @@ fun GlobeMap(
                 }
             }
             .pointerInput(data) {
-                detectTapGestures { pos -> tap(hitTest(data, boxes, visible, pos, 14f * density)) }
+                detectTapGestures { pos -> tap(state.hit?.invoke(pos)) }
             }
     ) {
         state.width = size.width; state.height = size.height
@@ -304,32 +322,41 @@ fun GlobeMap(
                 }
             }
 
-            // Länder
+            // Länder (och ovanpå dem eventuella delområden)
             val w = size.width; val h = size.height
-            for ((ci, rings) in data.shapes.withIndex()) {
-                val iso = data.countries[ci].iso
-                val box = boxes[ci]
-                box[0] = Float.MAX_VALUE; box[1] = Float.MAX_VALUE; box[2] = -Float.MAX_VALUE; box[3] = -Float.MAX_VALUE
-                path.rewind()
-                var any = false
-                for (ring in rings) {
-                    if (!projectRing(ring)) continue
-                    var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
-                    for (i in 0 until ring.size) {
-                        val x = ring.sx[i]; val y = ring.sy[i]
-                        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y
+            fun drawUnits(u: MapUnits, bx: Array<FloatArray>, vis: BooleanArray, fill: (Int, String) -> Int) {
+                for ((ci, rings) in u.shapes.withIndex()) {
+                    val id = u.units[ci].iso
+                    val box = bx[ci]
+                    box[0] = Float.MAX_VALUE; box[1] = Float.MAX_VALUE; box[2] = -Float.MAX_VALUE; box[3] = -Float.MAX_VALUE
+                    path.rewind()
+                    var any = false
+                    for (ring in rings) {
+                        if (!projectRing(ring)) continue
+                        var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+                        for (i in 0 until ring.size) {
+                            val x = ring.sx[i]; val y = ring.sy[i]
+                            if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y
+                        }
+                        if (maxX < 0 || minX > w || maxY < 0 || minY > h) continue
+                        box[0] = min(box[0], minX); box[1] = min(box[1], minY); box[2] = max(box[2], maxX); box[3] = max(box[3], maxY)
+                        ringPath(path, ring, true); any = true
                     }
-                    if (maxX < 0 || minX > w || maxY < 0 || minY > h) continue
-                    box[0] = min(box[0], minX); box[1] = min(box[1], minY); box[2] = max(box[2], maxX); box[3] = max(box[3], maxY)
-                    ringPath(path, ring, true); any = true
+                    vis[ci] = any
+                    if (!any) continue
+                    paints.land.color = fill(ci, id)
+                    nc.drawPath(path, paints.land)
+                    nc.drawPath(path, paints.border)
+                    nc.drawPath(path, paints.coast)
                 }
-                visible[ci] = any
-                if (!any) continue
-                val focus = style.focus(iso)
-                paints.land.color = style.highlight[iso] ?: if (focus) LAND[data.colorIndex[ci].coerceIn(0, 4)] else LAND_DIM
-                nc.drawPath(path, paints.land)
-                nc.drawPath(path, paints.border)
-                nc.drawPath(path, paints.coast)
+            }
+            drawUnits(base, boxes, visible) { ci, iso ->
+                style.highlight[iso] ?: if (overlay == null && style.focus(iso)) LAND[data.colorIndex[ci].coerceIn(0, 4)]
+                    else if (overlay != null && !overlay.water) LAND_DIM2 else LAND_DIM
+            }
+            if (overlay != null) drawUnits(overlay, oBoxes, oVisible) { ci, id ->
+                style.highlight[id] ?: if (!style.focus(id)) (if (overlay.water) WATER_DIM else LAND_DIM)
+                    else (if (overlay.water) WATER else LAND)[overlay.colorIndex[ci].coerceIn(0, 4)]
             }
 
             val layers = style.layers
@@ -351,9 +378,9 @@ fun GlobeMap(
             }
 
             // Mikrostater syns som ringar så att de går att hitta och trycka på
-            for ((ci, c) in data.countries.withIndex()) {
-                if (!visible[ci]) continue
-                val b = boxes[ci]
+            for ((ci, c) in top.units.withIndex()) {
+                if (!topVisible[ci]) continue
+                val b = topBoxes[ci]
                 if (b[2] - b[0] < 7 * density && b[3] - b[1] < 7 * density && style.focus(c.iso)) {
                     val p = project(c.lx, c.ly) ?: continue
                     paints.dot.color = style.highlight[c.iso] ?: 0xFFF6E7B4.toInt()
@@ -396,8 +423,8 @@ fun GlobeMap(
             }
 
             // Städer och huvudstäder
-            for ((ci, c) in data.countries.withIndex()) {
-                if (!visible[ci] || !style.focus(c.iso)) continue
+            for ((ci, c) in top.units.withIndex()) {
+                if (!topVisible[ci] || !style.focus(c.iso)) continue
                 if (layers.cities) for (city in c.cities) {
                     if (city.sv == c.capital?.sv) continue
                     val p = project(city.lon, city.lat) ?: continue
@@ -414,25 +441,29 @@ fun GlobeMap(
                 }
             }
 
-            // Landnamn och flaggor
-            for ((ci, c) in data.countries.withIndex()) {
-                if (!visible[ci] || !style.focus(c.iso)) continue
+            // Namn och flaggor
+            for ((ci, c) in top.units.withIndex()) {
+                if (!topVisible[ci] || !style.focus(c.iso)) continue
                 val p = project(c.lx, c.ly) ?: continue
-                val b = boxes[ci]
+                val b = topBoxes[ci]
                 val bw = b[2] - b[0]
-                if (layers.flags) {
+                if (layers.flags && overlay == null) {
                     paints.emoji.textSize = (if (bw > 60 * density) 22f else 15f) * density
                     nc.drawText(c.flag, p.x, p.y - (if (layers.names && !style.blind) 10 * density else -6 * density), paints.emoji)
                 }
                 if (layers.names && !style.blind && (bw > 34 * density || state.zoom > 4f)) {
                     val sz = (if (bw > 160 * density) 14f else if (bw > 70 * density) 12f else 10f) * density
-                    label(c.sv, Offset(p.x, p.y + sz * 0.35f), sz)
+                    if (overlay?.water == true) {
+                        paints.text.color = 0xFF0B4F7D.toInt()
+                        label(c.sv, Offset(p.x, p.y + sz * 0.35f), sz * 0.92f)
+                        paints.text.color = 0xFF0B2E4A.toInt()
+                    } else label(c.sv, Offset(p.x, p.y + sz * 0.35f), sz)
                 }
             }
 
             // Placerade flaggor
             for (iso in style.flagsOn) {
-                val c = data.country(iso) ?: continue
+                val c = data.unit(iso) ?: continue
                 val p = project(c.lx, c.ly) ?: continue
                 paints.emoji.textSize = 26f * density
                 nc.drawText(c.flag, p.x, p.y + 9 * density, paints.emoji)
@@ -452,9 +483,8 @@ fun GlobeMap(
     }
 }
 
-/** Vilket land trycktes det på? Små länder (mikrostater) prövas först, sedan polygoner i skärmkoordinater. */
-private fun hitTest(data: GeoData, boxes: Array<FloatArray>, visible: BooleanArray, pos: Offset, slop: Float): String? {
-    // Mikrostater och öar: närmaste lilla land inom fingeravstånd
+/** Vilket område trycktes det på? Små områden (mikrostater) prövas först, sedan polygoner i skärmkoordinater. */
+private fun hitTest(u: MapUnits, boxes: Array<FloatArray>, visible: BooleanArray, pos: Offset, slop: Float): String? {
     var best: String? = null; var bestD = Float.MAX_VALUE
     for ((ci, b) in boxes.withIndex()) {
         if (!visible[ci]) continue
@@ -462,14 +492,14 @@ private fun hitTest(data: GeoData, boxes: Array<FloatArray>, visible: BooleanArr
         if (bw > slop * 1.5f || bh > slop * 1.5f) continue
         val mx = (b[0] + b[2]) / 2; val my = (b[1] + b[3]) / 2
         val d = hypot(mx - pos.x, my - pos.y)
-        if (d < slop * 1.6f && d < bestD) { bestD = d; best = data.countries[ci].iso }
+        if (d < slop * 1.6f && d < bestD) { bestD = d; best = u.units[ci].iso }
     }
     if (best != null) return best
-    for ((ci, rings) in data.shapes.withIndex()) {
+    for ((ci, rings) in u.shapes.withIndex()) {
         if (!visible[ci]) continue
         val b = boxes[ci]
         if (pos.x < b[0] || pos.x > b[2] || pos.y < b[1] || pos.y > b[3]) continue
-        for (ring in rings) if (inside(ring, pos.x, pos.y)) return data.countries[ci].iso
+        for (ring in rings) if (inside(ring, pos.x, pos.y)) return u.units[ci].iso
     }
     return null
 }

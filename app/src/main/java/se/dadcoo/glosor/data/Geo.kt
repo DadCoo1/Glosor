@@ -24,12 +24,17 @@ import kotlin.math.sin
     val sovereign: Boolean = true, val owner: String = "", val pop: Long = 0, val popYear: Int = 0, val area: Long = 0,
     val lx: Double = 0.0, val ly: Double = 0.0, val capital: GeoCity? = null, val capitalNote: String = "",
     val cities: List<GeoCity> = emptyList(), val neighbors: List<String> = emptyList(),
+    /** För delområden (landskap, län, delstater, hav): symbol, röstens språk, ord för huvudorten, vad det är */
+    val icon: String = "", val locale: String = "", val capLabel: String = "", val noun: String = "", val partOf: String = "",
 ) {
+    val isUnit get() = noun.isNotBlank()
+
     /** Flaggan som emoji (regionala indikatorbokstäver). */
     val flag: String get() =
-        if (iso.length == 2 && iso.all { it in 'A'..'Z' }) iso.map { Character.toChars(0x1F1E6 + (it - 'A')).concatToString() }.joinToString("") else "🏳️"
+        if (icon.isNotBlank()) icon
+        else if (iso.length == 2 && iso.all { it in 'A'..'Z' }) iso.map { Character.toChars(0x1F1E6 + (it - 'A')).concatToString() }.joinToString("") else "🏳️"
 
-    fun localeTag() = "$lang-$iso"
+    fun localeTag() = locale.ifBlank { "$lang-$iso" }
 }
 
 @Serializable data class GeoRiver(val name: String = "", val lines: List<List<List<Double>>>)
@@ -62,6 +67,23 @@ class GeoRing(val lon: FloatArray, val lat: FloatArray, val sinLat: FloatArray, 
     }
 }
 
+@Serializable data class SubUnitJson(
+    val id: String, val sv: String, val local: String = "", val abbr: String = "", val region: String = "", val area: Long = 0,
+    val lx: Double, val ly: Double, val capital: GeoCity? = null, val cities: List<GeoCity> = emptyList(), val neighbors: List<String> = emptyList(),
+)
+
+@Serializable data class SubSetJson(
+    val key: String, val title: String, val short: String, val icon: String, val unit: String, val capitalLabel: String = "",
+    val lang: String, val iso: String, val lon: Double, val lat: Double, val span: Double, val regions: List<String> = emptyList(),
+    val units: List<SubUnitJson>, val water: Boolean = false,
+)
+
+/** En uppsättning delområden: Sveriges landskap, län, Europas hav, USA:s delstater … */
+class SubSet(val info: SubSetJson, val units: List<GeoCountry>, val shapes: List<List<GeoRing>>, val colorIndex: IntArray) {
+    val key get() = info.key
+    val ids = units.map { it.iso }.toSet()
+}
+
 /** Ett val på kartan: hela världen, en världsdel eller en region. */
 data class GeoArea2(val key: String, val title: String, val lon: Double, val lat: Double, val spanDeg: Double, val members: (GeoCountry) -> Boolean)
 
@@ -74,9 +96,15 @@ class GeoData(
     val rangeRings: List<Pair<GeoArea, List<GeoRing>>>,
     /** Färggrupp 0..4 så att grannländer får olika färg */
     val colorIndex: IntArray,
+    val subsets: List<SubSet> = emptyList(),
 ) {
     val byIso = countries.withIndex().associate { it.value.iso to it.index }
     fun country(iso: String) = byIso[iso]?.let { countries[it] }
+    private val unitById = subsets.flatMap { it.units }.associateBy { it.iso }
+    /** Land eller delområde */
+    fun unit(id: String) = country(id) ?: unitById[id]
+    fun subset(key: String) = subsets.firstOrNull { it.key == key }
+    fun subsetOfUnit(id: String) = subsets.firstOrNull { id in it.ids }
 
     /** Världsdelar och regioner (Europa som i svenska skolböcker). */
     val areas: List<Pair<GeoArea2, List<GeoArea2>>> by lazy { buildAreas() }
@@ -129,13 +157,51 @@ object Geo {
             }
             val features = json.decodeFromString(GeoFeatures.serializer(), ctx.assets.open("geo/features.json").bufferedReader().use { it.readText() })
             val colors = colorize(countries)
+            val subsets = loadSubsets(ctx)
             GeoData(
                 countries, shapes, features,
                 features.rivers.map { r -> r.name to r.lines.map { GeoRing.of(it) } },
                 features.lakes.map { it to it.rings.map { r -> GeoRing.of(r) } },
                 features.ranges.map { it to it.rings.map { r -> GeoRing.of(r) } },
                 colors,
+                subsets,
             ).also { data = it }
+        }
+    }
+
+    private fun readRings(buf: ByteBuffer): List<GeoRing> {
+        val rings = buf.int
+        return List(rings) {
+            val pts = buf.int
+            val lon = DoubleArray(pts); val lat = DoubleArray(pts)
+            for (i in 0 until pts) { lon[i] = buf.short / 100.0; lat[i] = buf.short / 100.0 }
+            GeoRing.of(lon, lat)
+        }
+    }
+
+    private fun loadSubsets(ctx: Context): List<SubSet> {
+        val infos = json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(SubSetJson.serializer()),
+            ctx.assets.open("geo/subs.json").bufferedReader().use { it.readText() })
+        val buf = ByteBuffer.wrap(ctx.assets.open("geo/subshapes.bin").use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN)
+        val n = buf.int
+        return infos.take(n).map { info ->
+            val count = buf.int
+            val shapes = List(count) { readRings(buf) }
+            val units = info.units.map { u ->
+                val locale = when {
+                    u.id == "CA-QC" -> "fr-CA"
+                    info.water -> "sv-SE"
+                    else -> "${info.lang}-${info.iso}"
+                }
+                GeoCountry(
+                    iso = u.id, sv = u.sv, en = u.local, local = if (info.water) "" else u.local, lang = info.lang,
+                    cont = info.title, region = u.region, sovereign = true, area = u.area, lx = u.lx, ly = u.ly,
+                    capital = u.capital, cities = u.cities, neighbors = u.neighbors,
+                    icon = info.icon, locale = locale, capLabel = info.capitalLabel, noun = info.unit,
+                    partOf = listOf(info.title, u.region).filter { it.isNotBlank() }.joinToString(" · "),
+                )
+            }
+            SubSet(info, units, shapes, colorize(units))
         }
     }
 

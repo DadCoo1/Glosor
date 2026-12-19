@@ -96,7 +96,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3; shot 26-home-geo
 # 7b. Dra flaggorna
 tap_text "Geografi"; sleep 6
 tap_text "Dra flaggorna" || { swipe_up; tap_text "Dra flaggorna"; }; sleep 5; shot 27-drag; texts | head -5
-fb=$(ui | tr '>' '\n' | grep 'text="&#1278' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
+fb=$(ui | tr '>' '\n' | grep -E 'text="&#127[4-9][0-9]{2};&#127' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
 echo "flaggor: $fb"
 set -- $fb
 if [ -n "$1" ]; then
@@ -104,6 +104,22 @@ if [ -n "$1" ]; then
   texts | grep -E "Det där|Rätt|Släpp" | head -2
 fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+
+# 7c. Landskap, län, delstater, provinser och hav
+tap_text "Geografi"; sleep 6
+tap_text "&#127480;&#127466; Sverige"; sleep 5; shot 30-landskap; texts | grep -E "landskap|Landskap" | head -3
+adb shell input tap 600 900; sleep 3; shot 31-landskap-fact; texts | head -12
+tap_text "Län"; sleep 5; shot 32-lan
+tap_text "Peka ut"; sleep 5; shot 33-lan-drill; texts | grep -E "Var ligger" | head -1
+adb shell input tap 540 1000; sleep 2; texts | grep -E "Det där|Rätt" | head -1
+adb shell input keyevent KEYCODE_BACK; sleep 3
+tap_text "Skriv"; sleep 4; texts | grep -E "Vad heter" | head -1; adb shell input keyevent KEYCODE_BACK; sleep 3
+tap_text "&#127482;&#127480; USA"; sleep 5; shot 34-usa
+tap_text "Mellanvästern"; sleep 5; shot 35-midwest
+tap_text "&#127464;&#127462; Kanada"; sleep 5; shot 36-kanada
+tap_text "Europa"; sleep 4; tap_text "&#127754; Hav"; sleep 5; shot 37-hav
+adb shell input tap 540 800; sleep 3; shot 38-hav-fact; texts | head -8
+adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # 8. Slumpklick
 adb shell monkey -p $P --throttle 150 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 -v 1500 > $OUT/monkey.txt 2>&1
