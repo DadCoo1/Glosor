@@ -137,11 +137,16 @@ fun HomeScreen(
                     Image(painterResource(R.drawable.waves), null, Modifier.fillMaxWidth().height(40.dp).align(Alignment.BottomCenter),
                         contentScale = ContentScale.FillBounds)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 14.dp)) {
-                        Image(painterResource(R.drawable.dolphin), null, Modifier.size(96.dp, 53.dp))
-                        Text("Delfinplugg", fontFamily = Hand, fontSize = 40.sp, color = Palette.Deep, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                        if (st > 0) Text("🌊 $st", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ocean,
-                            modifier = Modifier.padding(end = 4.dp))
-                        IconButton(onClick = onLookup) { Icon(Icons.Filled.Search, "Slå upp", tint = Palette.Deep) }
+                        Image(painterResource(R.drawable.dolphin), null, Modifier.size(78.dp, 43.dp))
+                        // Titeln på en rad: krymper texten om skärmen är smal (eller teckenstorleken stor)
+                        var titleSize by remember { mutableStateOf(38f) }
+                        Text("Delfinplugg", fontFamily = Hand, fontSize = titleSize.sp, color = Palette.Deep,
+                            maxLines = 1, softWrap = false,
+                            onTextLayout = { if (it.didOverflowWidth && titleSize > 20f) titleSize -= 2f },
+                            modifier = Modifier.weight(1f).padding(start = 2.dp))
+                        if (st > 0) Text("🌊 $st", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ocean,
+                            maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 2.dp))
+                        // Uppslag finns i den stora rutan under rubriken
                         IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Inställningar", tint = Palette.Deep) }
                     }
                 }
