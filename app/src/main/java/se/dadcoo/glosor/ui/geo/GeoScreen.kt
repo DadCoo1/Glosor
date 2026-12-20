@@ -251,6 +251,11 @@ private fun buildSession(
             }
         }.map { DrillItem(it.iso, dr) }
     }
+    if (p.maxMode) {
+        // Maxläge: hela området i varje omgång, i slumpad ordning
+        val list = (pairs.filter { it.drill != GeoDrill.DRAG_FLAGS }.shuffled() + pairs.filter { it.drill == GeoDrill.DRAG_FLAGS }.shuffled()).toMutableList()
+        return Session((homework?.title ?: area.title) + " · maxläge", list, homework?.id, homework?.testDay)
+    }
     val due = pairs.filter { p.review(it.iso, it.drill)?.let { r -> r.dueAt <= now } == true }
         .sortedBy { p.review(it.iso, it.drill)!!.dueAt }
     // Nya länder: de stora först, mikrostaterna sist
@@ -376,6 +381,7 @@ private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Sp
             } else {
                 PracticePanel(d, p, area, members, homework, today,
                     onStart = { drills -> session = buildSession(d, p, area, drills, homework) },
+                    onMaxMode = { on -> repo.updateGeo { it.copy(maxMode = on) } },
                     onHomework = { homeworkOpen = true })
             }
         }
@@ -517,7 +523,7 @@ private fun Fact(label: String, value: String) {
 @Composable
 private fun PracticePanel(
     d: GeoData, p: GeoProgress, area: GeoArea2, members: List<GeoCountry>, homework: GeoHomework?, today: Long,
-    onStart: (List<GeoDrill>) -> Unit, onHomework: () -> Unit,
+    onStart: (List<GeoDrill>) -> Unit, onHomework: () -> Unit, onMaxMode: (Boolean) -> Unit,
 ) {
     val now = System.currentTimeMillis()
     val drills = d.drillsFor(area.key)
@@ -562,6 +568,24 @@ private fun PracticePanel(
         Spacer(Modifier.height(10.dp))
     }
     Text("ÖVA", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
+    // Maxläge: alla i området varje omgång (t.ex. alla Europas 46 länder)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (p.maxMode) Palette.Foam else Color.Transparent).clickable { onMaxMode(!p.maxMode) }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("🏔️", fontSize = 24.sp, modifier = Modifier.width(42.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Maxläge", fontWeight = FontWeight.Medium, color = Palette.Deep)
+            Text(
+                if (p.maxMode) "Varje omgång: alla ${plural(members.firstOrNull(), members.size)} i ${area.title}"
+                else "Öva på alla i ${area.title} på en gång i stället för några i taget",
+                fontSize = 12.sp, color = Palette.Pencil,
+            )
+        }
+        Switch(checked = p.maxMode, onCheckedChange = onMaxMode)
+    }
     drills.forEach { dr ->
         val sample = members.firstOrNull()
         val title = drillTitle(dr, sample)
@@ -902,6 +926,8 @@ private fun SessionSummary(s: Session, d: GeoData, repo: Repository, onClose: ()
         Text("🐬", fontSize = 64.sp, modifier = Modifier.padding(top = 30.dp))
         Text("Bra jobbat!", fontFamily = Hand, fontSize = 40.sp, color = Palette.Deep)
         Text(s.title, color = Palette.Pencil)
+        if (last.isNotEmpty()) Text("$kan av ${last.size} rätt på första försöket", color = Palette.Deep, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Pile("Kan", kan, Palette.Kan, Palette.KanPaper)

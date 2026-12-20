@@ -242,6 +242,8 @@ data class GeoProgress(
     val homework: List<GeoHomework> = emptyList(),
     val layers: GeoLayerPrefs = GeoLayerPrefs(),
     val includeTerritories: Boolean = false,
+    /** Maxläge: varje omgång tar med alla länder (huvudstäder, flaggor …) i det valda området */
+    val maxMode: Boolean = false,
 ) {
     fun review(iso: String, d: GeoDrill) = reviews["$iso:${d.name}"]
 }
