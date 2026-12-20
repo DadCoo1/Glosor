@@ -21,7 +21,7 @@ import kotlin.math.sin
 @Serializable data class GeoCountry(
     val iso: String, val sv: String, val en: String = "", val local: String = "", val lang: String = "en",
     val langs: List<String> = emptyList(), val cur: String = "", val cont: String = "", val region: String = "",
-    val sovereign: Boolean = true, val owner: String = "", val pop: Long = 0, val popYear: Int = 0, val area: Long = 0,
+    val sovereign: Boolean = true, val owner: String = "", val pop: Long = 0, val popYear: Int = 0, val area: Double = 0.0,
     val lx: Double = 0.0, val ly: Double = 0.0, val capital: GeoCity? = null, val capitalNote: String = "",
     val cities: List<GeoCity> = emptyList(), val neighbors: List<String> = emptyList(),
     /** För delområden (landskap, län, delstater, hav): symbol, röstens språk, ord för huvudorten, vad det är */
@@ -71,7 +71,7 @@ class GeoRing(val lon: FloatArray, val lat: FloatArray, val sinLat: FloatArray, 
 }
 
 @Serializable data class SubUnitJson(
-    val id: String, val sv: String, val local: String = "", val abbr: String = "", val region: String = "", val area: Long = 0,
+    val id: String, val sv: String, val local: String = "", val abbr: String = "", val region: String = "", val area: Double = 0.0,
     val lx: Double, val ly: Double, val capital: GeoCity? = null, val cities: List<GeoCity> = emptyList(), val neighbors: List<String> = emptyList(),
 )
 
@@ -230,4 +230,9 @@ object Geo {
     } catch (e: Exception) { code }
 
     fun formatNumber(n: Long): String = java.text.NumberFormat.getIntegerInstance(Locale("sv", "SE")).format(n)
+
+    /** Yta: små ytor med decimaler (Monaco 2,02 km²), annars hela km² */
+    fun formatArea(a: Double): String =
+        if (a < 100) java.text.NumberFormat.getNumberInstance(Locale("sv", "SE")).apply { maximumFractionDigits = 2 }.format(a)
+        else formatNumber(Math.round(a))
 }

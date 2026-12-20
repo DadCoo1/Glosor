@@ -103,6 +103,9 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** Länder där städernas invånare räknas som tätort */
+private val NORDIC_TATORT = setOf("SE", "NO", "DK", "FI", "IS")
+
 private const val C_TARGET = 0xFF4FC3D9.toInt()
 private const val C_RIGHT = 0xFF7BC88F.toInt()
 private const val C_WRONG = 0xFFF29AA5.toInt()
@@ -259,7 +262,7 @@ private fun buildSession(
     val due = pairs.filter { p.review(it.iso, it.drill)?.let { r -> r.dueAt <= now } == true }
         .sortedBy { p.review(it.iso, it.drill)!!.dueAt }
     // Nya länder: de stora först, mikrostaterna sist
-    val fresh = pairs.filter { p.review(it.iso, it.drill) == null }.sortedByDescending { d.unit(it.iso)?.area ?: 0 }.take(10)
+    val fresh = pairs.filter { p.review(it.iso, it.drill) == null }.sortedByDescending { d.unit(it.iso)?.area ?: 0.0 }.take(10)
     var chosen = (due + fresh).take(max)
     if (chosen.isEmpty()) {
         // Allt sitter just nu: extra träning med de osäkraste först
@@ -509,6 +512,13 @@ fun FactCard(d: GeoData, c: GeoCountry, speaker: Speaker, onClose: (() -> Unit)?
         if (c.cities.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Text("STÖRSTA STÄDERNA", fontSize = 11.sp, letterSpacing = 1.4.sp, color = Palette.Pencil)
+            Text(
+                when {
+                    c.iso in NORDIC_TATORT || c.iso.startsWith("LS-") || c.iso.startsWith("SE-") -> "Invånare i tätorten (sammanhängande bebyggelse)"
+                    else -> "Invånare i staden enligt senaste officiella siffror"
+                },
+                fontSize = 11.sp, color = Palette.Pencil,
+            )
             c.cities.forEachIndexed { i, city ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { say(city.local.ifBlank { city.sv }, city.sv) }) {
                     Text("${i + 1}. ${city.sv}", color = Palette.Deep)
@@ -519,8 +529,11 @@ fun FactCard(d: GeoData, c: GeoCountry, speaker: Speaker, onClose: (() -> Unit)?
         }
         Spacer(Modifier.height(10.dp))
         if (!c.isUnit) Fact("Invånare", if (c.pop > 0) fmtPop(c.pop) + (if (c.popYear > 0) " (${c.popYear})" else "") else "–")
-        if (c.area > 0) Fact("Yta", "${Geo.formatNumber(c.area)} km²")
-        if (c.langs.isNotEmpty()) Fact("Språk", c.langs.joinToString(", ") { Geo.languageName(it) })
+        if (c.area > 0) Fact("Yta", "${Geo.formatArea(c.area)} km²")
+        // Officiella språk (namn som telefonen inte känner till hoppas över), högst fem
+        val langNames = c.langs.mapNotNull { code -> Geo.languageName(code).takeIf { it != code } }.distinct()
+        if (langNames.isNotEmpty()) Fact("Språk",
+            langNames.take(5).joinToString(", ") + if (langNames.size > 5) " m.fl." else "")
         if (c.cur.isNotBlank()) Fact("Valuta", Geo.currencyName(c.cur))
         if (c.isUnit) Fact("Del av", c.partOf)
         else Fact("Världsdel", if (c.region.isNotBlank() && c.region != c.cont) "${c.cont} · ${c.region}" else c.cont)
@@ -937,8 +950,8 @@ private fun DrillQuestion(
     var view by viewState
     LaunchedEffect(s.index, answered) {
         fun around(factor: Double, min: Double) = GeoArea2("${c.iso}/$factor", c.sv, c.lx, c.ly,
-            maxOf(min, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * factor).coerceAtMost(90.0),
-            maxOf(min, kotlin.math.sqrt(c.area.toDouble()) / 111.0 * factor).coerceAtMost(90.0) * 0.7) { true }
+            maxOf(min, kotlin.math.sqrt(c.area) / 111.0 * factor).coerceAtMost(90.0),
+            maxOf(min, kotlin.math.sqrt(c.area) / 111.0 * factor).coerceAtMost(90.0) * 0.7) { true }
         val target = when {
             item.drill == GeoDrill.NEIGHBORS -> around(4.0, if (c.isUnit) 6.0 else 16.0)
             item.drill == GeoDrill.CAPITAL -> around(3.0, if (c.isUnit) 5.0 else 10.0)
