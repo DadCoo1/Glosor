@@ -283,10 +283,17 @@ private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Sp
     val overlay = remember(sub) { sub?.let { MapUnits(it.units, it.shapes, it.colorIndex, it.info.water) } }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var layersOpen by remember { mutableStateOf(false) }
-    var homeworkOpen by remember { mutableStateOf(false) }
+    // Läxor: lista, redigera/skapa (null = ny), radera (bekräftas)
+    var homeworkList by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<GeoHomework?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<GeoHomework?>(null) }
     var session by remember { mutableStateOf<Session?>(null) }
     val today = Scheduler.today()
-    val homework = p.homework.firstOrNull { it.area == areaKey }
+    // Läxan för området: närmast kommande förhör, annars den senaste
+    val homework = p.homework.filter { it.area == areaKey }.let { hs ->
+        hs.filter { (it.testDay ?: Long.MAX_VALUE) >= today }.minByOrNull { it.testDay ?: Long.MAX_VALUE } ?: hs.maxByOrNull { it.createdAt }
+    }
     val members = remember(areaKey, p.includeTerritories) { d.members(area, p.includeTerritories) }
     val memberSet = remember(members) { members.map { it.iso }.toSet() }
 
@@ -333,6 +340,7 @@ private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Sp
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Tillbaka", tint = Palette.Deep) }
             Text("Geografi", fontFamily = Hand, fontSize = 30.sp, color = Palette.Deep, modifier = Modifier.weight(1f))
+            TextButton(onClick = { homeworkList = true }) { Text("📅 Läxor", color = Palette.Deep) }
             TextButton(onClick = { layersOpen = true }) { Text("🗺️ Lager", color = Palette.Deep) }
         }
         // Världsdelar
@@ -382,19 +390,37 @@ private fun GeoContent(d: GeoData, p: GeoProgress, repo: Repository, speaker: Sp
                 PracticePanel(d, p, area, members, homework, today,
                     onStart = { drills -> session = buildSession(d, p, area, drills, homework) },
                     onMaxMode = { on -> repo.updateGeo { it.copy(maxMode = on) } },
-                    onHomework = { homeworkOpen = true })
+                    onHomework = { if (homework != null) editing = homework else creating = true })
             }
         }
     }
 
     if (layersOpen) LayerSheet(p, repo) { layersOpen = false }
-    if (homeworkOpen) HomeworkDialog(area, d.drillsFor(areaKey), homework, onDismiss = { homeworkOpen = false }, onSave = { hw ->
-        repo.updateGeo { g -> g.copy(homework = g.homework.filterNot { it.area == hw.area } + hw) }
-        homeworkOpen = false
-    }, onDelete = {
-        repo.updateGeo { g -> g.copy(homework = g.homework.filterNot { it.area == areaKey }) }
-        homeworkOpen = false
-    })
+    if (homeworkList) HomeworkSheet(d, p, onDismiss = { homeworkList = false },
+        onOpen = { hw -> homeworkList = false; areaKey = hw.area; selected = null },
+        onEdit = { hw -> editing = hw },
+        onDelete = { hw -> deleting = hw },
+        onNew = { creating = true })
+    if (creating || editing != null) HomeworkDialog(d, areaKey, editing,
+        onDismiss = { creating = false; editing = null },
+        onSave = { hw ->
+            repo.updateGeo { g -> g.copy(homework = g.homework.filterNot { it.id == hw.id } + hw) }
+            creating = false; editing = null
+            if (!homeworkList) { areaKey = hw.area; selected = null }
+        },
+        onDelete = { hw -> deleting = hw })
+    deleting?.let { hw ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Radera läxan \"${hw.title}\"?") },
+            text = { Text("Läxan försvinner, men det du har övat på finns kvar.") },
+            confirmButton = { TextButton(onClick = {
+                repo.updateGeo { g -> g.copy(homework = g.homework.filterNot { it.id == hw.id }) }
+                deleting = null; editing = null
+            }) { Text("Radera", color = Palette.KanInte) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Avbryt") } },
+        )
+    }
 }
 
 @Composable
@@ -646,40 +672,87 @@ private fun LayerRow(icon: String, title: String, on: Boolean, onChange: (Boolea
     }
 }
 
+/** Alla områden man kan göra läxa på: världen, världsdelar, regioner, landskap, län, hav, delstater … */
+fun GeoData.allAreas(): List<GeoArea2> = buildList {
+    add(Geo.WORLD)
+    areas.forEach { (c, regions) ->
+        add(c)
+        regions.forEach { add(it.copy(title = "${c.title} · ${it.title}")) }
+        if (c.key == "Europa") subset("eu-seas")?.let { add(area("set:eu-seas")) }
+    }
+    subsets.filter { !it.info.water }.forEach { set ->
+        add(area("set:${set.key}"))
+        set.info.regions.forEach { r -> add(area("set:${set.key}/$r")) }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeworkDialog(area: GeoArea2, available: List<GeoDrill>, existing: GeoHomework?, onDismiss: () -> Unit, onSave: (GeoHomework) -> Unit, onDelete: () -> Unit) {
-    var testDay by remember { mutableStateOf(existing?.testDay) }
-    var drills by remember { mutableStateOf(existing?.drills?.toSet() ?: setOf(GeoDrill.POINT, GeoDrill.CAPITAL).filter { it in available }.toSet()) }
+private fun HomeworkDialog(
+    d: GeoData, initialArea: String, existing: GeoHomework?,
+    onDismiss: () -> Unit, onSave: (GeoHomework) -> Unit, onDelete: (GeoHomework) -> Unit,
+) {
+    var areaKey by remember { mutableStateOf(existing?.area ?: initialArea) }
+    val area = remember(areaKey) { d.area(areaKey) }
+    val available = remember(areaKey) { d.drillsFor(areaKey) }
+    var title by remember { mutableStateOf(existing?.title ?: area.title) }
+    var titleEdited by remember { mutableStateOf(existing != null && existing.title != d.area(existing.area).title) }
+    var testDay by remember { mutableStateOf(existing?.testDay ?: (Scheduler.today() + 4)) }
+    var drills by remember { mutableStateOf(existing?.drills?.toSet() ?: setOf(GeoDrill.POINT, GeoDrill.CAPITAL)) }
     var picking by remember { mutableStateOf(false) }
+    var areaMenu by remember { mutableStateOf(false) }
+    val chosen = available.filter { it in drills }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Läxa: ${area.title}") },
+        title = { Text(if (existing == null) "Ny läxa" else "Redigera läxa") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Område", color = Palette.Pencil, fontSize = 13.sp)
+                Box {
+                    OutlinedButton(onClick = { areaMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("${area.title}  ▾") }
+                    androidx.compose.material3.DropdownMenu(expanded = areaMenu, onDismissRequest = { areaMenu = false },
+                        modifier = Modifier.heightIn(max = 420.dp)) {
+                        d.allAreas().forEach { a ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(a.title, fontWeight = if (a.key == areaKey) FontWeight.Bold else FontWeight.Normal) },
+                                onClick = {
+                                    areaKey = a.key; areaMenu = false
+                                    if (!titleEdited) title = a.title
+                                },
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = title, onValueChange = { title = it; titleEdited = true }, singleLine = true,
+                    label = { Text("Namn på läxan") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
                 Text("Förhörsdag", color = Palette.Pencil, fontSize = 13.sp)
-                OutlinedButton(onClick = { picking = true }) { Text(testDay?.let { fmtDay(it) } ?: "Välj datum") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { picking = true }) { Text(testDay?.let { fmtDay(it) } ?: "Välj datum") }
+                    if (testDay != null) TextButton(onClick = { testDay = null }) { Text("Inget förhör") }
+                }
                 Spacer(Modifier.height(8.dp))
                 Text("Vad ska kunnas?", color = Palette.Pencil, fontSize = 13.sp)
                 available.forEach { dr ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
                         drills = if (dr in drills) drills - dr else drills + dr
                     }) {
                         Checkbox(checked = dr in drills, onCheckedChange = { drills = if (it) drills + dr else drills - dr })
-                        Text(dr.title)
+                        Text(drillTitle(dr, d.members(area, false).firstOrNull()))
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = drills.isNotEmpty(), onClick = {
-                onSave(GeoHomework(existing?.id ?: java.util.UUID.randomUUID().toString(), area.key, area.title, testDay,
-                    available.filter { it in drills }, doneDays = existing?.doneDays ?: emptyMap()))
+            TextButton(enabled = chosen.isNotEmpty(), onClick = {
+                onSave(GeoHomework(existing?.id ?: java.util.UUID.randomUUID().toString(), areaKey, title.trim().ifBlank { area.title }, testDay,
+                    chosen, createdAt = existing?.createdAt ?: System.currentTimeMillis(), doneDays = existing?.doneDays ?: emptyMap()))
             }) { Text("Spara") }
         },
         dismissButton = {
             Row {
-                if (existing != null) TextButton(onClick = onDelete) { Text("Ta bort", color = Palette.KanInte) }
+                if (existing != null) TextButton(onClick = { onDelete(existing) }) { Text("Radera", color = Palette.KanInte) }
                 TextButton(onClick = onDismiss) { Text("Avbryt") }
             }
         },
@@ -696,6 +769,53 @@ private fun HomeworkDialog(area: GeoArea2, available: List<GeoDrill>, existing: 
             },
             dismissButton = { TextButton(onClick = { picking = false }) { Text("Avbryt") } },
         ) { DatePicker(st) }
+    }
+}
+
+/** Alla geografiläxor: öva, redigera, radera eller skapa en ny. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeworkSheet(
+    d: GeoData, p: GeoProgress, onDismiss: () -> Unit,
+    onOpen: (GeoHomework) -> Unit, onEdit: (GeoHomework) -> Unit, onDelete: (GeoHomework) -> Unit, onNew: () -> Unit,
+) {
+    val today = Scheduler.today()
+    // Kommande först (närmast förhör överst), sedan de utan datum, sist de som varit
+    val list = p.homework.sortedWith(compareBy<GeoHomework>(
+        { (it.testDay ?: Long.MAX_VALUE) < today },
+        { it.testDay ?: Long.MAX_VALUE },
+    ))
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Paper) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState())) {
+            Text("Läxor i geografi", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = Palette.Deep)
+            if (list.isEmpty()) Text("Inga läxor än. Skapa en med knappen nedan.", color = Palette.Pencil, modifier = Modifier.padding(vertical = 10.dp))
+            list.forEach { hw ->
+                val past = (hw.testDay ?: Long.MAX_VALUE) < today
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (past) Palette.Desk else Palette.OsakerPaper).clickable { onOpen(hw) }.padding(12.dp)
+                ) {
+                    Text(hw.title, fontWeight = FontWeight.SemiBold, color = Palette.Deep)
+                    val areaTitle = d.area(hw.area).title
+                    Text(
+                        listOfNotNull(
+                            areaTitle.takeIf { it != hw.title },
+                            hw.testDay?.let { (if (past) "förhör var " else "förhör ") + fmtDay(it) } ?: "inget förhörsdatum",
+                        ).joinToString(" · "),
+                        fontSize = 13.sp, color = Palette.Pencil,
+                    )
+                    Text(hw.drills.joinToString(", ") { drillTitle(it, d.members(d.area(hw.area), false).firstOrNull()) },
+                        fontSize = 12.sp, color = Palette.Pencil)
+                    Row {
+                        TextButton(onClick = { onOpen(hw) }) { Text("Öva") }
+                        TextButton(onClick = { onEdit(hw) }) { Text("Redigera") }
+                        TextButton(onClick = { onDelete(hw) }) { Text("Radera", color = Palette.KanInte) }
+                    }
+                }
+            }
+            Button(onClick = onNew, colors = ButtonDefaults.buttonColors(containerColor = Palette.Ocean),
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) { Text("➕ Ny läxa") }
+        }
     }
 }
 

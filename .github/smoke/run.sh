@@ -108,6 +108,8 @@ tap_text "Skriv huvudstaden"; sleep 4; texts | grep -E "huvudstaden i" | head -1
 adb shell input text "Paris"; sleep 1; tap_text "Rätta"; sleep 2; shot 23-capital; texts | grep -E "Rätt|Nästan" | head -2
 adb shell input keyevent KEYCODE_BACK; sleep 3
 swipe_up; tap_text "Gör"; sleep 2; shot 24-homework; tap_text "Spara"; sleep 2; shot 25-homework-saved
+tap_text "&#128197; Läxor"; sleep 3; shot 25b-homework-list; texts | grep -E "Läxor i geografi|Ny läxa|Redigera" | head -3
+tap_text "Redigera"; sleep 2; shot 25c-homework-edit; tap_text "Avbryt"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 26-home-geo
 
 # 7b. Dra flaggorna
