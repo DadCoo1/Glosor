@@ -697,7 +697,7 @@ private fun HomeworkDialog(
     val available = remember(areaKey) { d.drillsFor(areaKey) }
     var title by remember { mutableStateOf(existing?.title ?: area.title) }
     var titleEdited by remember { mutableStateOf(existing != null && existing.title != d.area(existing.area).title) }
-    var testDay by remember { mutableStateOf(existing?.testDay ?: (Scheduler.today() + 4)) }
+    var testDay by remember { mutableStateOf<Long?>(existing?.testDay ?: (Scheduler.today() + 4)) }
     var drills by remember { mutableStateOf(existing?.drills?.toSet() ?: setOf(GeoDrill.POINT, GeoDrill.CAPITAL)) }
     var picking by remember { mutableStateOf(false) }
     var areaMenu by remember { mutableStateOf(false) }
